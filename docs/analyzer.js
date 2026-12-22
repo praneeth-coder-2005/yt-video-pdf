@@ -438,7 +438,11 @@ Rules:
 - Never fabricate facts not present in the video.`;
   }
 
-  async function callGemini({ apiKey, model, prompt, youtubeUrl, videoFps = 0.2, maxTokens = 32768 }, _retried = false) {
+  function sleep(ms) {
+    return new Promise((resolve) => setTimeout(resolve, ms));
+  }
+
+  async function callGemini({ apiKey, model, prompt, youtubeUrl, videoFps = 0.2, maxTokens = 32768, onProgress }, _retried = false, _transientAttempt = 0) {
     const modelName = String(model || "gemini-3.5-flash-lite").trim().replace(/^models\//, "");
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent`;
     const parts = [];
@@ -472,15 +476,31 @@ Rules:
       if (res.status === 404 && !_retried) {
         const match = errText.match(/use\s+(models\/[A-Za-z0-9._-]+)/i);
         if (match && match[1]) {
-          return callGemini({ apiKey, model: match[1], prompt, youtubeUrl, videoFps, maxTokens }, true);
+          return callGemini({ apiKey, model: match[1], prompt, youtubeUrl, videoFps, maxTokens, onProgress }, true, _transientAttempt);
         }
       }
       // Fallback if model rejects video_metadata
       if (res.status === 400 && videoFps && /video_metadata|fps/i.test(errText) && !_retried) {
-        return callGemini({ apiKey, model, prompt, youtubeUrl, videoFps: 0, maxTokens }, true);
+        return callGemini({ apiKey, model, prompt, youtubeUrl, videoFps: 0, maxTokens, onProgress }, true, _transientAttempt);
       }
       if (res.status === 400 && maxTokens > 16384 && /maxOutputTokens|token/i.test(errText) && !_retried) {
-        return callGemini({ apiKey, model, prompt, youtubeUrl, videoFps, maxTokens: 16384 }, true);
+        return callGemini({ apiKey, model, prompt, youtubeUrl, videoFps, maxTokens: 16384, onProgress }, true, _transientAttempt);
+      }
+      // Auto-retry temporary Google-side 5xx / 503 demand spikes
+      if ([500, 502, 503, 504].includes(res.status) && _transientAttempt < 2) {
+        const waitSec = _transientAttempt === 0 ? 5 : 12;
+        if (typeof onProgress === "function") {
+          onProgress(`Gemini server busy (HTTP ${res.status}). Auto-retrying in ${waitSec}s (attempt ${_transientAttempt + 2}/3)...`, 38 + _transientAttempt * 8);
+        }
+        await sleep(waitSec * 1000);
+        return callGemini({ apiKey, model, prompt, youtubeUrl, videoFps, maxTokens, onProgress }, _retried, _transientAttempt + 1);
+      }
+      if (res.status === 503) {
+        throw new Error(
+          `Gemini's servers (${modelName}) are temporarily overloaded (HTTP 503). ` +
+          `This is a short Google-side traffic spike — please tap Analyze again in 30–60 seconds, ` +
+          `or try another model in Settings (e.g. gemini-2.5-flash-lite or gemini-3.5-flash).`
+        );
       }
       if (res.status === 429) {
         const retryMatch = errText.match(/retry in\s+([0-9.]+s)/i);
@@ -522,7 +542,8 @@ Rules:
       model: activeModel,
       prompt,
       youtubeUrl: meta.url,
-      videoFps: fps
+      videoFps: fps,
+      onProgress
     });
     onProgress("Structuring complete topic breakdown...", 78);
     const parsed = extractJsonObject(rawText);
