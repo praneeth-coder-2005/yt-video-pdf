@@ -22,7 +22,7 @@ DEFAULT_PORT = 8000
 DEFAULT_SETTINGS: dict[str, Any] = {
     "mode": "auto",  # auto | gemini-video | gemini-transcript | openai-transcript | local
     "gemini_api_key": "",
-    "gemini_model": "gemini-2.5-flash",
+    "gemini_model": "gemini-3.5-flash-lite",
     "openai_api_key": "",
     "openai_base_url": "https://api.openai.com/v1",
     "openai_model": "gpt-4o-mini",

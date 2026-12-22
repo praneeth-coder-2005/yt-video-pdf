@@ -14,7 +14,7 @@
   const defaultSettings = {
     mode: "gemini-video",
     geminiKey: "",
-    geminiModel: "gemini-2.5-flash",
+    geminiModel: "gemini-3.5-flash-lite",
     detailLevel: "exhaustive",
     language: "English",
     includeTranscript: true
@@ -22,7 +22,11 @@
 
   function loadSettings() {
     try {
-      return { ...defaultSettings, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}") };
+      const merged = { ...defaultSettings, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}") };
+      if (!merged.geminiModel || merged.geminiModel === "gemini-2.5-flash") {
+        merged.geminiModel = "gemini-3.5-flash-lite";
+      }
+      return merged;
     } catch {
       return { ...defaultSettings };
     }
@@ -69,7 +73,7 @@
     $("langInput").value = s.language;
     $("includeTranscript").checked = !!s.includeTranscript;
     $("geminiKey").value = s.geminiKey || "";
-    $("geminiModel").value = s.geminiModel || "gemini-2.5-flash";
+    $("geminiModel").value = s.geminiModel || "gemini-3.5-flash-lite";
     $("headerModePill").textContent = s.geminiKey ? "AI Ready · Gemini" : "Offline Mode";
     updateModeHint();
   }
@@ -114,7 +118,7 @@
       language: $("langInput").value.trim() || "English",
       includeTranscript: $("includeTranscript").checked,
       geminiKey: $("geminiKey").value.trim(),
-      geminiModel: $("geminiModel").value.trim() || "gemini-2.5-flash"
+      geminiModel: $("geminiModel").value.trim() || "gemini-3.5-flash-lite"
     };
     saveSettings(s);
     syncSettingsUI();

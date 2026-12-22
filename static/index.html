@@ -576,11 +576,12 @@
 
         <div style="margin-bottom:16px;">
           <label class="field-label" for="geminiModel">Gemini Model</label>
-          <input type="text" id="geminiModel" value="gemini-2.5-flash" list="geminiModels" />
+          <input type="text" id="geminiModel" value="gemini-3.5-flash-lite" list="geminiModels" />
           <datalist id="geminiModels">
+            <option value="gemini-3.5-flash-lite"></option>
+            <option value="gemini-3.5-flash"></option>
             <option value="gemini-2.5-flash"></option>
             <option value="gemini-2.5-pro"></option>
-            <option value="gemini-2.0-flash"></option>
           </datalist>
         </div>
 
@@ -654,7 +655,7 @@
         $("downloadsToggleWrap").style.opacity = "0.55";
       }
 
-      $("geminiModel").value = cfg.gemini_model || "gemini-2.5-flash";
+      $("geminiModel").value = cfg.gemini_model || "gemini-3.5-flash-lite";
       $("openaiBase").value = cfg.openai_base_url || "https://api.openai.com/v1";
       $("openaiModel").value = cfg.openai_model || "gpt-4o-mini";
 
@@ -691,7 +692,7 @@
         include_transcript: $("includeTranscript").checked,
         save_to_downloads: $("saveDownloads").checked,
         gemini_api_key: $("geminiKey").value.trim(),
-        gemini_model: $("geminiModel").value.trim() || "gemini-2.5-flash",
+        gemini_model: $("geminiModel").value.trim() || "gemini-3.5-flash-lite",
         openai_api_key: $("openaiKey").value.trim(),
         openai_base_url: $("openaiBase").value.trim() || "https://api.openai.com/v1",
         openai_model: $("openaiModel").value.trim() || "gpt-4o-mini",

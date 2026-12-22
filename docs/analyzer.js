@@ -315,8 +315,8 @@ Rules:
 - Never fabricate facts not present in the video.`;
   }
 
-  async function callGemini({ apiKey, model, prompt, youtubeUrl, maxTokens = 16384 }) {
-    const modelName = String(model || "gemini-2.5-flash").trim().replace(/^models\//, "");
+  async function callGemini({ apiKey, model, prompt, youtubeUrl, maxTokens = 16384 }, _retried = false) {
+    const modelName = String(model || "gemini-3.5-flash-lite").trim().replace(/^models\//, "");
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent`;
     const parts = [];
     if (youtubeUrl) {
@@ -341,7 +341,13 @@ Rules:
     });
 
     if (!res.ok) {
-      const errText = (await res.text()).slice(0, 500);
+      const errText = (await res.text()).slice(0, 600);
+      if (res.status === 404 && !_retried) {
+        const match = errText.match(/use\s+(models\/[A-Za-z0-9._-]+)/i);
+        if (match && match[1]) {
+          return callGemini({ apiKey, model: match[1], prompt, youtubeUrl, maxTokens }, true);
+        }
+      }
       throw new Error(`Gemini API HTTP ${res.status}: ${errText}`);
     }
     const data = await res.json();

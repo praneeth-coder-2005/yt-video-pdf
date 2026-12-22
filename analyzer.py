@@ -99,8 +99,9 @@ def _call_gemini(
     prompt: str,
     youtube_url: str | None = None,
     max_tokens: int = 16384,
+    _retried: bool = False,
 ) -> str:
-    model_name = (model or "gemini-2.5-flash").strip()
+    model_name = (model or "gemini-3.5-flash-lite").strip()
     if not model_name.startswith("models/"):
         endpoint = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
     else:
@@ -123,7 +124,14 @@ def _call_gemini(
         "Content-Type": "application/json",
         "x-goog-api-key": api_key.strip(),
     }
-    data = _http_post_json(endpoint, payload, headers=headers, timeout=240)
+    try:
+        data = _http_post_json(endpoint, payload, headers=headers, timeout=240)
+    except RuntimeError as exc:
+        if "HTTP 404" in str(exc) and not _retried:
+            match = re.search(r"use\s+(models/[A-Za-z0-9._-]+)", str(exc), re.I)
+            if match:
+                return _call_gemini(api_key, match.group(1), prompt, youtube_url, max_tokens, _retried=True)
+        raise
     candidates = data.get("candidates") or []
     if not candidates:
         block = data.get("promptFeedback") or {}
@@ -816,7 +824,7 @@ def analyze_video(
     depth = (detail_level or settings.get("detail_level") or "exhaustive").strip().lower()
 
     gemini_key = str(settings.get("gemini_api_key") or "").strip()
-    gemini_model = str(settings.get("gemini_model") or "gemini-2.5-flash").strip()
+    gemini_model = str(settings.get("gemini_model") or "gemini-3.5-flash-lite").strip()
     openai_key = str(settings.get("openai_api_key") or "").strip()
     openai_base = str(settings.get("openai_base_url") or "https://api.openai.com/v1").strip()
     openai_model = str(settings.get("openai_model") or "gpt-4o-mini").strip()
