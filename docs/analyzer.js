@@ -184,23 +184,146 @@
     return lines.join("\n");
   }
 
+  function repairJsonText(input) {
+    // 1. Escape raw newlines/tabs/control chars inside double-quoted strings
+    let out = "";
+    let inStr = false;
+    let esc = false;
+    for (let i = 0; i < input.length; i++) {
+      const ch = input[i];
+      if (inStr) {
+        if (esc) {
+          out += ch;
+          esc = false;
+        } else if (ch === "\\") {
+          out += ch;
+          esc = true;
+        } else if (ch === '"') {
+          out += ch;
+          inStr = false;
+        } else if (ch === "\n") {
+          out += "\\n";
+        } else if (ch === "\r") {
+          out += "\\r";
+        } else if (ch === "\t") {
+          out += "\\t";
+        } else if (ch.charCodeAt(0) < 0x20) {
+          out += " ";
+        } else {
+          out += ch;
+        }
+      } else {
+        out += ch;
+        if (ch === '"') inStr = true;
+      }
+    }
+
+    // 2. Remove trailing commas before } or ] outside of string literals
+    let cleaned = "";
+    inStr = false;
+    esc = false;
+    for (let i = 0; i < out.length; i++) {
+      const ch = out[i];
+      if (inStr) {
+        cleaned += ch;
+        if (esc) esc = false;
+        else if (ch === "\\") esc = true;
+        else if (ch === '"') inStr = false;
+      } else if (ch === '"') {
+        inStr = true;
+        cleaned += ch;
+      } else if (ch === ",") {
+        let j = i + 1;
+        while (j < out.length && /\s/.test(out[j])) j++;
+        if (j < out.length && (out[j] === "}" || out[j] === "]")) {
+          continue; // skip trailing comma
+        }
+        cleaned += ch;
+      } else {
+        cleaned += ch;
+      }
+    }
+    return cleaned;
+  }
+
+  function closeTruncatedJson(input) {
+    let s = input.trim();
+    const stack = [];
+    let inStr = false;
+    let esc = false;
+    for (let i = 0; i < s.length; i++) {
+      const ch = s[i];
+      if (inStr) {
+        if (esc) esc = false;
+        else if (ch === "\\") esc = true;
+        else if (ch === '"') inStr = false;
+      } else if (ch === '"') {
+        inStr = true;
+      } else if (ch === "{") {
+        stack.push("}");
+      } else if (ch === "[") {
+        stack.push("]");
+      } else if ((ch === "}" || ch === "]") && stack.length && stack[stack.length - 1] === ch) {
+        stack.pop();
+      }
+    }
+    if (inStr) s += '"';
+    s = s.replace(/,\s*$/, "");
+    // Trim dangling key without value like `, "foo":`
+    s = s.replace(/,\s*"[^"]*"\s*:\s*$/, "");
+    while (stack.length) s += stack.pop();
+    return repairJsonText(s);
+  }
+
   function extractJsonObject(raw) {
     let text = String(raw || "").trim();
     if (text.startsWith("```")) {
       text = text.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
     }
-    try {
-      const parsed = JSON.parse(text);
-      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) return parsed;
-    } catch {
-      // fall through
-    }
+    const candidates = [text];
     const start = text.indexOf("{");
     const end = text.lastIndexOf("}");
     if (start !== -1 && end > start) {
-      return JSON.parse(text.slice(start, end + 1));
+      candidates.push(text.slice(start, end + 1));
+    } else if (start !== -1) {
+      candidates.push(text.slice(start));
     }
-    throw new Error("AI response did not contain valid JSON. Please retry.");
+
+    let lastErr = null;
+    for (const cand of candidates) {
+      for (const attempt of [
+        cand,
+        repairJsonText(cand),
+        closeTruncatedJson(repairJsonText(cand))
+      ]) {
+        try {
+          const parsed = JSON.parse(attempt);
+          if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) return parsed;
+        } catch (err) {
+          lastErr = err;
+        }
+      }
+    }
+
+    // Final fallback: walk back from end to the last complete '}' and re-close
+    if (start !== -1) {
+      const base = repairJsonText(text.slice(start));
+      let cut = base.lastIndexOf("}");
+      for (let tries = 0; tries < 6 && cut > 0; tries++) {
+        try {
+          const closed = closeTruncatedJson(base.slice(0, cut + 1));
+          const parsed = JSON.parse(closed);
+          if (parsed && typeof parsed === "object" && !Array.isArray(parsed) && Array.isArray(parsed.topics)) {
+            return parsed;
+          }
+        } catch {
+          // keep walking back
+        }
+        cut = base.lastIndexOf("}", cut - 1);
+      }
+    }
+
+    throw new Error(`AI returned invalid JSON (${lastErr ? lastErr.message : "parse error"}). Please retry.`);
   }
 
   function normalizeAnalysis(raw, meta, mode, modelUsed, language, warnings) {
@@ -315,7 +438,7 @@ Rules:
 - Never fabricate facts not present in the video.`;
   }
 
-  async function callGemini({ apiKey, model, prompt, youtubeUrl, maxTokens = 16384 }, _retried = false) {
+  async function callGemini({ apiKey, model, prompt, youtubeUrl, maxTokens = 32768 }, _retried = false) {
     const modelName = String(model || "gemini-3.5-flash-lite").trim().replace(/^models\//, "");
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent`;
     const parts = [];
@@ -333,7 +456,7 @@ Rules:
       body: JSON.stringify({
         contents: [{ role: "user", parts }],
         generationConfig: {
-          temperature: 0.2,
+          temperature: 0.15,
           maxOutputTokens: maxTokens,
           responseMimeType: "application/json"
         }
@@ -347,6 +470,9 @@ Rules:
         if (match && match[1]) {
           return callGemini({ apiKey, model: match[1], prompt, youtubeUrl, maxTokens }, true);
         }
+      }
+      if (res.status === 400 && maxTokens > 16384 && /maxOutputTokens|token/i.test(errText) && !_retried) {
+        return callGemini({ apiKey, model, prompt, youtubeUrl, maxTokens: 16384 }, true);
       }
       throw new Error(`Gemini API HTTP ${res.status}: ${errText}`);
     }
@@ -364,21 +490,40 @@ Rules:
     if (!apiKey) throw new Error("Please add your Gemini API key in Settings first.");
     const activeModel = String(model || "gemini-3.5-flash-lite").trim();
     onProgress(`Sending YouTube video directly to Gemini (${activeModel})...`, 35);
+    const jsonRules =
+      `\n\nSTRICT JSON RULE: Escape every double quote inside string values as \\", ` +
+      `use \\n for newlines inside strings, and NEVER leave trailing commas before } or ].`;
     const prompt =
       `Watch and listen to this ENTIRE YouTube video carefully from 00:00 to the very end, ` +
       `including slides, diagrams, whiteboard notes, on-screen text, code, demos, and narration.\n\n` +
       `Video Title: ${meta.title}\nChannel: ${meta.channel}\nURL: ${meta.url}\n\n` +
-      schemaPrompt(language, detailLevel);
+      schemaPrompt(language, detailLevel) + jsonRules;
 
     const rawText = await callGemini({
       apiKey,
-      model,
+      model: activeModel,
       prompt,
       youtubeUrl: meta.url
     });
     onProgress("Structuring complete topic breakdown...", 78);
-    const parsed = extractJsonObject(rawText);
-    return normalizeAnalysis(parsed, meta, "gemini-video", model, language, []);
+    let parsed;
+    try {
+      parsed = extractJsonObject(rawText);
+    } catch {
+      onProgress("Retrying with stricter JSON formatting...", 64);
+      const retryPrompt =
+        `Watch this YouTube video (${meta.title}) and output a COMPLETE but compact, STRICTLY VALID RFC-8259 JSON object.\n` +
+        `Double-check every property name is double-quoted, no trailing commas, and escape internal quotes.\n\n` +
+        schemaPrompt(language, detailLevel === "exhaustive" ? "balanced" : detailLevel) + jsonRules;
+      const retryText = await callGemini({
+        apiKey,
+        model: activeModel,
+        prompt: retryPrompt,
+        youtubeUrl: meta.url
+      });
+      parsed = extractJsonObject(retryText);
+    }
+    return normalizeAnalysis(parsed, meta, "gemini-video", activeModel, language, []);
   }
 
   function chunkSegments(segments, maxChars = 22000) {
