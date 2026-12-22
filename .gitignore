@@ -1,0 +1,8 @@
+# Local runtime data & secrets (never commit API keys!)
+data/
+*.pdf
+__pycache__/
+*.py[cod]
+.env
+.env.*
+.DS_Store

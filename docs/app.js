@@ -1,0 +1,474 @@
+/* Main UI controller for YT -> PDF Studio (GitHub Pages client-side edition). */
+(function () {
+  "use strict";
+
+  const SETTINGS_KEY = "yt_pdf_studio_settings_v1";
+  const LIBRARY_KEY = "yt_pdf_studio_library_v1";
+  const $ = (id) => document.getElementById(id);
+
+  let currentMeta = null;
+  let currentRecord = null;
+  let previewTimer = null;
+  let lastPreviewUrl = "";
+
+  const defaultSettings = {
+    mode: "gemini-video",
+    geminiKey: "",
+    geminiModel: "gemini-2.5-flash",
+    detailLevel: "exhaustive",
+    language: "English",
+    includeTranscript: true
+  };
+
+  function loadSettings() {
+    try {
+      return { ...defaultSettings, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}") };
+    } catch {
+      return { ...defaultSettings };
+    }
+  }
+
+  function saveSettings(s) {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(s));
+  }
+
+  function loadLibrary() {
+    try {
+      const items = JSON.parse(localStorage.getItem(LIBRARY_KEY) || "[]");
+      return Array.isArray(items) ? items : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function saveLibrary(items) {
+    try {
+      localStorage.setItem(LIBRARY_KEY, JSON.stringify(items.slice(0, 25)));
+    } catch {
+      // Trim oldest if quota exceeded
+      try {
+        localStorage.setItem(LIBRARY_KEY, JSON.stringify(items.slice(0, 8)));
+      } catch {
+        // ignore storage limit
+      }
+    }
+  }
+
+  function escapeHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function syncSettingsUI() {
+    const s = loadSettings();
+    $("modeSelect").value = s.mode;
+    $("detailSelect").value = s.detailLevel;
+    $("langInput").value = s.language;
+    $("includeTranscript").checked = !!s.includeTranscript;
+    $("geminiKey").value = s.geminiKey || "";
+    $("geminiModel").value = s.geminiModel || "gemini-2.5-flash";
+    $("headerModePill").textContent = s.geminiKey ? "AI Ready · Gemini" : "Offline Mode";
+    updateModeHint();
+  }
+
+  function updateModeHint() {
+    const mode = $("modeSelect").value;
+    const hasKey = !!loadSettings().geminiKey;
+    const hint = $("modeHint");
+    const txWrap = $("transcriptWrap");
+    if (mode === "gemini-video") {
+      txWrap.style.display = "none";
+      hint.innerHTML = hasKey
+        ? "Reads the <strong>entire YouTube video directly</strong> (slides, code on screen, diagrams & audio) — even with no captions."
+        : "<strong>Needs a free Gemini API key</strong> in the Settings tab. Direct video mode works right on GitHub Pages with no backend!";
+    } else if (mode === "gemini-transcript") {
+      txWrap.style.display = "block";
+      hint.innerHTML = "Paste captions or upload an <strong>.SRT / .VTT / .TXT</strong> transcript below. Great for super long lectures (auto-chunked).";
+    } else {
+      txWrap.style.display = "block";
+      hint.innerHTML = "<strong>Zero API key needed!</strong> Paste captions or upload an <strong>.SRT / .VTT / .TXT</strong> transcript below for instant browser-side TF-IDF analysis.";
+    }
+  }
+
+  // Tabs
+  document.querySelectorAll(".tab-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+      document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
+      btn.classList.add("active");
+      $("panel-" + btn.dataset.tab).classList.add("active");
+      if (btn.dataset.tab === "library") renderLibrary();
+    });
+  });
+
+  $("modeSelect").addEventListener("change", updateModeHint);
+
+  $("saveSettingsBtn").addEventListener("click", () => {
+    const s = {
+      ...loadSettings(),
+      mode: $("modeSelect").value,
+      detailLevel: $("detailSelect").value,
+      language: $("langInput").value.trim() || "English",
+      includeTranscript: $("includeTranscript").checked,
+      geminiKey: $("geminiKey").value.trim(),
+      geminiModel: $("geminiModel").value.trim() || "gemini-2.5-flash"
+    };
+    saveSettings(s);
+    syncSettingsUI();
+    $("savedToast").classList.add("show");
+    setTimeout(() => $("savedToast").classList.remove("show"), 2600);
+  });
+
+  $("clearKeyBtn").addEventListener("click", () => {
+    const s = loadSettings();
+    s.geminiKey = "";
+    saveSettings(s);
+    syncSettingsUI();
+  });
+
+  async function fetchYouTubeMeta(rawUrl) {
+    const videoId = window.YTAnalyzer.extractVideoId(rawUrl);
+    const url = `https://www.youtube.com/watch?v=${videoId}`;
+    let title = `YouTube Video (${videoId})`;
+    let channel = "YouTube";
+    try {
+      const oembed = `https://www.youtube.com/oembed?url=${encodeURIComponent(url)}&format=json`;
+      const res = await fetch(oembed);
+      if (res.ok) {
+        const data = await res.json();
+        title = data.title || title;
+        channel = data.author_name || channel;
+      }
+    } catch {
+      // ignore oEmbed failure
+    }
+    return {
+      video_id: videoId,
+      url,
+      title,
+      channel,
+      thumbnail_url: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
+      duration: 0
+    };
+  }
+
+  async function handlePreview(rawUrl) {
+    if (!rawUrl || rawUrl === lastPreviewUrl) return;
+    lastPreviewUrl = rawUrl;
+    try {
+      const meta = await fetchYouTubeMeta(rawUrl);
+      currentMeta = meta;
+      $("previewThumb").src = meta.thumbnail_url;
+      $("previewTitle").textContent = meta.title;
+      $("previewChannel").textContent = meta.channel;
+      $("previewCard").classList.add("show");
+    } catch {
+      currentMeta = null;
+      $("previewCard").classList.remove("show");
+    }
+  }
+
+  $("ytUrl").addEventListener("input", () => {
+    clearTimeout(previewTimer);
+    const val = $("ytUrl").value.trim();
+    if (val.length >= 11) {
+      previewTimer = setTimeout(() => handlePreview(val), 400);
+    } else {
+      lastPreviewUrl = "";
+      currentMeta = null;
+      $("previewCard").classList.remove("show");
+    }
+  });
+
+  $("pasteBtn").addEventListener("click", async () => {
+    try {
+      const text = await navigator.clipboard.readText();
+      if (text) {
+        $("ytUrl").value = text.trim();
+        handlePreview(text.trim());
+      }
+    } catch {
+      $("ytUrl").focus();
+    }
+  });
+
+  $("transcriptFile").addEventListener("change", async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const text = await file.text();
+    $("transcriptInput").value = text;
+    $("fileNameLabel").textContent = `Loaded: ${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
+  });
+
+  function logProgress(msg, pct) {
+    const stamp = new Date().toLocaleTimeString([], { hour12: false });
+    $("statusMessage").textContent = msg;
+    if (typeof pct === "number") {
+      $("statusPercent").textContent = `${pct}%`;
+      $("progressFill").style.width = `${pct}%`;
+    }
+    const box = $("logBox");
+    box.textContent += (box.textContent ? "\n" : "") + `[${stamp}] ${msg}`;
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function showError(msg) {
+    const el = $("formError");
+    if (!msg) {
+      el.style.display = "none";
+      el.textContent = "";
+    } else {
+      el.style.display = "block";
+      el.textContent = msg;
+    }
+  }
+
+  $("analyzeBtn").addEventListener("click", async () => {
+    showError("");
+    const rawUrl = $("ytUrl").value.trim();
+    if (!rawUrl) {
+      showError("Please paste a YouTube video URL first.");
+      return;
+    }
+
+    const s = loadSettings();
+    const mode = $("modeSelect").value;
+    const detailLevel = $("detailSelect").value;
+    const language = $("langInput").value.trim() || "English";
+    const includeTranscript = $("includeTranscript").checked;
+    const rawTranscript = $("transcriptInput").value.trim();
+
+    saveSettings({ ...s, mode, detailLevel, language, includeTranscript });
+
+    $("analyzeBtn").disabled = true;
+    $("analyzeBtn").textContent = "Analyzing Video...";
+    $("resultCard").style.display = "none";
+    $("readerCard").style.display = "none";
+    $("progressCard").style.display = "block";
+    $("logBox").textContent = "";
+    logProgress("Validating YouTube URL & fetching video metadata...", 10);
+
+    const started = performance.now();
+    try {
+      const meta = currentMeta && currentMeta.url.includes(window.YTAnalyzer.extractVideoId(rawUrl))
+        ? currentMeta
+        : await fetchYouTubeMeta(rawUrl);
+      currentMeta = meta;
+      logProgress(`Loaded: "${meta.title}" by ${meta.channel}`, 20);
+
+      const segments = rawTranscript ? window.YTAnalyzer.parseTranscript(rawTranscript) : [];
+      if (segments.length) {
+        logProgress(`Parsed ${segments.length} transcript lines.`, 28);
+      }
+
+      let analysis;
+      if (mode === "gemini-video") {
+        analysis = await window.YTAnalyzer.analyzeWithGeminiVideo({
+          meta,
+          apiKey: s.geminiKey,
+          model: s.geminiModel,
+          language,
+          detailLevel,
+          onProgress: logProgress
+        });
+      } else if (mode === "gemini-transcript") {
+        analysis = await window.YTAnalyzer.analyzeWithGeminiTranscript({
+          meta,
+          segments,
+          apiKey: s.geminiKey,
+          model: s.geminiModel,
+          language,
+          detailLevel,
+          onProgress: logProgress
+        });
+      } else {
+        analysis = window.YTAnalyzer.analyzeLocalTranscript({
+          meta,
+          segments,
+          language,
+          detailLevel,
+          onProgress: logProgress
+        });
+      }
+
+      logProgress(`Analyzed ${analysis.topics.length} topics. Building PDF...`, 86);
+      const pdfRes = await window.YTPdf.generateAndDownloadPDF({
+        meta,
+        analysis,
+        segments,
+        includeTranscript,
+        save: true
+      });
+
+      const elapsed = ((performance.now() - started) / 1000).toFixed(1);
+      const record = {
+        id: `${meta.video_id}_${Date.now()}`,
+        meta,
+        analysis,
+        segments: includeTranscript ? segments.slice(0, 1500) : [],
+        filename: pdfRes.filename,
+        pages: pdfRes.pages,
+        elapsed,
+        createdAt: new Date().toLocaleString()
+      };
+      currentRecord = record;
+
+      const lib = loadLibrary().filter((item) => item.id !== record.id);
+      lib.unshift(record);
+      saveLibrary(lib);
+
+      logProgress(`Done! Downloaded ${pdfRes.filename} (${pdfRes.pages} pages) in ${elapsed}s.`, 100);
+      showResult(record);
+    } catch (err) {
+      showError(err.message || String(err));
+      logProgress(`Error: ${err.message || err}`);
+    } finally {
+      $("analyzeBtn").disabled = false;
+      $("analyzeBtn").textContent = "Analyze Entire Video & Download PDF";
+    }
+  });
+
+  function showResult(record) {
+    currentRecord = record;
+    $("resultTitle").textContent = record.meta.title;
+    $("resultChannel").textContent = `${record.meta.channel} · ${window.YTAnalyzer.formatTimestamp(record.analysis.duration || 0)}`;
+    $("resultStats").innerHTML = `
+      <span class="chip">${record.analysis.topics.length} Topics</span>
+      <span class="chip">${record.pages || "?"} Pages</span>
+      <span class="chip">${escapeHtml(record.analysis.analysis_mode)}</span>
+      <span class="chip">${record.elapsed || "-"}s</span>
+    `;
+    $("resultWarnings").innerHTML = (record.analysis.warnings || [])
+      .map((w) => `<div class="note-box">${escapeHtml(w)}</div>`)
+      .join("");
+    $("resultCard").style.display = "block";
+    renderReader(record);
+    $("resultCard").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+
+  $("redownloadPdfBtn").addEventListener("click", async () => {
+    if (!currentRecord) return;
+    await window.YTPdf.generateAndDownloadPDF({
+      meta: currentRecord.meta,
+      analysis: currentRecord.analysis,
+      segments: currentRecord.segments || [],
+      includeTranscript: $("includeTranscript").checked,
+      save: true
+    });
+  });
+
+  $("downloadMdBtn").addEventListener("click", () => {
+    if (!currentRecord) return;
+    const md = window.YTAnalyzer.toMarkdown(currentRecord);
+    const blob = new Blob([md], { type: "text/markdown;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = currentRecord.filename.replace(/\.pdf$/i, ".md");
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+
+  $("toggleReaderBtn").addEventListener("click", () => {
+    const rc = $("readerCard");
+    rc.style.display = rc.style.display === "none" ? "block" : "none";
+    if (rc.style.display === "block") rc.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+
+  function renderReader(record) {
+    const { meta, analysis } = record;
+    const fmtTs = window.YTAnalyzer.formatTimestamp;
+    const ytTsUrl = window.YTAnalyzer.timestampUrl;
+
+    let html = `<p class="reader-p"><strong>Executive Summary:</strong> ${escapeHtml(analysis.overview)}</p>`;
+    if (analysis.key_highlights?.length) {
+      html += `<ul class="reader-ul">${analysis.key_highlights.map((h) => `<li>${escapeHtml(h)}</li>`).join("")}</ul>`;
+    }
+    html += `<hr style="border:0;border-top:1px solid var(--border);margin:14px 0;">`;
+
+    for (const t of analysis.topics || []) {
+      const yt = ytTsUrl(meta.video_id, t.start_time);
+      html += `<div class="reader-section">
+        <div class="reader-head">
+          <h3>${t.number}. ${escapeHtml(t.title)}</h3>
+          <a class="ts-badge" href="${yt}" target="_blank" rel="noopener">${fmtTs(t.start_time)} – ${fmtTs(t.end_time)}</a>
+        </div>`;
+      if (t.summary) html += `<p class="reader-p"><em>${escapeHtml(t.summary)}</em></p>`;
+      if (t.detailed_explanation) {
+        html += String(t.detailed_explanation).split(/\n\n+/).map((p) => `<p class="reader-p">${escapeHtml(p)}</p>`).join("");
+      }
+      if (t.key_points?.length) {
+        html += `<ul class="reader-ul">${t.key_points.map((k) => `<li>${escapeHtml(k)}</li>`).join("")}</ul>`;
+      }
+      for (const cf of t.code_or_formulas || []) {
+        html += `<div style="font-size:11.5px;font-weight:700;color:var(--muted);margin-top:6px;">${escapeHtml(cf.label)}</div>
+          <pre class="reader-code">${escapeHtml(cf.content)}</pre>`;
+      }
+      for (const tbl of t.tables || []) {
+        html += `<div class="reader-table-wrap"><table class="reader-table">
+          <thead><tr>${tbl.headers.map((h) => `<th>${escapeHtml(h)}</th>`).join("")}</tr></thead>
+          <tbody>${tbl.rows.map((r) => `<tr>${r.map((c) => `<td>${escapeHtml(c)}</td>`).join("")}</tr>`).join("")}</tbody>
+        </table></div>`;
+      }
+      if (t.takeaway) {
+        html += `<div class="reader-takeaway"><strong>Takeaway:</strong> ${escapeHtml(t.takeaway)}</div>`;
+      }
+      html += `</div>`;
+    }
+    $("readerContent").innerHTML = html;
+  }
+
+  function renderLibrary() {
+    const items = loadLibrary();
+    const el = $("historyList");
+    if (!items.length) {
+      el.innerHTML = '<div class="empty">No study guides saved in this browser yet.</div>';
+      return;
+    }
+    el.innerHTML = items.map((item, i) => `
+      <div class="history-item">
+        <img src="${escapeHtml(item.meta.thumbnail_url)}" alt="thumb" loading="lazy" />
+        <div class="history-body">
+          <div class="history-title">${escapeHtml(item.meta.title)}</div>
+          <div class="history-meta">${escapeHtml(item.meta.channel)} · ${item.analysis.topics.length} topics · ${item.pages || "?"} pages · ${escapeHtml(item.createdAt || "")}</div>
+          <div class="btn-row">
+            <button class="btn btn-emerald btn-sm" data-action="dl" data-idx="${i}">Download PDF</button>
+            <button class="btn btn-secondary btn-sm" data-action="open" data-idx="${i}">Read</button>
+            <button class="btn btn-danger btn-sm" data-action="del" data-idx="${i}">Delete</button>
+          </div>
+        </div>
+      </div>
+    `).join("");
+
+    el.querySelectorAll("button[data-action]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const idx = Number(btn.dataset.idx);
+        const list = loadLibrary();
+        const item = list[idx];
+        if (!item) return;
+        if (btn.dataset.action === "del") {
+          list.splice(idx, 1);
+          saveLibrary(list);
+          renderLibrary();
+        } else if (btn.dataset.action === "open") {
+          document.querySelector('.tab-btn[data-tab="analyze"]').click();
+          showResult(item);
+          $("readerCard").style.display = "block";
+        } else if (btn.dataset.action === "dl") {
+          await window.YTPdf.generateAndDownloadPDF({
+            meta: item.meta,
+            analysis: item.analysis,
+            segments: item.segments || [],
+            includeTranscript: !!item.segments?.length,
+            save: true
+          });
+        }
+      });
+    });
+  }
+
+  $("refreshHistoryBtn").addEventListener("click", renderLibrary);
+  syncSettingsUI();
+})();

@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>YT → PDF Studio</title>
+  <meta name="description" content="Analyze an entire YouTube video and export every topic clearly into a formatted PDF study guide — runs directly in your browser on GitHub Pages." />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon">▶</div>
+        <div>
+          <h1>YT → PDF Studio</h1>
+          <p>Analyze entire YouTube videos into complete PDF study guides</p>
+        </div>
+      </div>
+      <div class="mode-pill" id="headerModePill">Ready</div>
+    </div>
+  </header>
+
+  <main class="container">
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="analyze">Analyze</button>
+      <button class="tab-btn" data-tab="library">Library</button>
+      <button class="tab-btn" data-tab="settings">Settings</button>
+    </nav>
+
+    <!-- ANALYZE PANEL -->
+    <section class="panel active" id="panel-analyze">
+      <div class="card">
+        <h2 class="card-title">1. YouTube Video Input</h2>
+        <label class="field-label" for="ytUrl">YouTube URL or Video ID</label>
+        <div class="input-row">
+          <input type="url" id="ytUrl" placeholder="https://www.youtube.com/watch?v=..." autocomplete="off" />
+          <button type="button" class="btn btn-secondary" id="pasteBtn">Paste</button>
+        </div>
+
+        <div class="preview" id="previewCard">
+          <img id="previewThumb" alt="Video thumbnail" />
+          <div class="preview-meta">
+            <div class="preview-title" id="previewTitle"></div>
+            <div class="preview-channel" id="previewChannel"></div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <label class="field-label" for="modeSelect">Analysis Mode</label>
+            <select id="modeSelect">
+              <option value="gemini-video">Gemini AI · Direct Video + Audio</option>
+              <option value="gemini-transcript">Gemini AI · Transcript / Captions</option>
+              <option value="local">Offline Browser · Transcript (No Key)</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label" for="detailSelect">Detail Level</label>
+            <select id="detailSelect">
+              <option value="exhaustive">Exhaustive (Every Detail)</option>
+              <option value="balanced">Balanced</option>
+              <option value="concise">Concise Summary</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="banner-info" id="modeHint"></div>
+
+        <div id="transcriptWrap" style="display:none;margin-top:13px;">
+          <label class="field-label" for="transcriptInput">Paste Transcript or Upload .SRT / .VTT / .TXT</label>
+          <textarea id="transcriptInput" placeholder="Paste timestamped YouTube transcript, SRT, VTT, or plain text here..."></textarea>
+          <div class="file-row">
+            <label class="file-label">
+              Upload .SRT / .VTT / .TXT
+              <input type="file" id="transcriptFile" accept=".srt,.vtt,.txt,.sub" />
+            </label>
+            <span class="hint" id="fileNameLabel" style="margin:0;"></span>
+          </div>
+        </div>
+
+        <div style="margin-top:13px;">
+          <label class="field-label" for="langInput">Output Language</label>
+          <input type="text" id="langInput" list="langList" value="English" placeholder="English, Hindi, Telugu, Spanish..." />
+          <datalist id="langList">
+            <option value="English"></option>
+            <option value="Hindi"></option>
+            <option value="Telugu"></option>
+            <option value="Tamil"></option>
+            <option value="Kannada"></option>
+            <option value="Spanish"></option>
+            <option value="French"></option>
+            <option value="German"></option>
+          </datalist>
+        </div>
+
+        <div class="toggles">
+          <label class="toggle-item">
+            <span>Include full timestamped transcript appendix (when provided)</span>
+            <input type="checkbox" id="includeTranscript" checked />
+          </label>
+        </div>
+
+        <button type="button" class="btn btn-primary" id="analyzeBtn">
+          Analyze Entire Video &amp; Download PDF
+        </button>
+        <div class="err-box" id="formError" style="display:none;"></div>
+      </div>
+
+      <!-- PROGRESS -->
+      <div class="card" id="progressCard" style="display:none;">
+        <h2 class="card-title">Live Progress</h2>
+        <div class="status-line">
+          <span id="statusMessage">Starting...</span>
+          <span id="statusPercent">0%</span>
+        </div>
+        <div class="progress-bar-bg">
+          <div class="progress-bar-fill" id="progressFill"></div>
+        </div>
+        <div class="log-box" id="logBox"></div>
+      </div>
+
+      <!-- RESULT -->
+      <div class="card result-card" id="resultCard" style="display:none;">
+        <h2 class="card-title" style="color:var(--emerald);">Study Guide Ready &amp; Downloaded</h2>
+        <div style="font-size:16px;font-weight:800;margin-bottom:4px;" id="resultTitle"></div>
+        <div style="font-size:13px;color:#334155;" id="resultChannel"></div>
+        <div class="result-stats" id="resultStats"></div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-emerald" id="redownloadPdfBtn">Download PDF Again</button>
+          <button type="button" class="btn btn-secondary" id="toggleReaderBtn">Read Full Notes Here</button>
+          <button type="button" class="btn btn-secondary" id="downloadMdBtn">Export Markdown</button>
+        </div>
+        <div id="resultWarnings"></div>
+      </div>
+
+      <!-- IN-PAGE READER -->
+      <div class="card" id="readerCard" style="display:none;">
+        <h2 class="card-title">Complete Study Guide Preview</h2>
+        <div id="readerContent"></div>
+      </div>
+    </section>
+
+    <!-- LIBRARY PANEL -->
+    <section class="panel" id="panel-library">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <h2 class="card-title" style="margin:0;">Saved Browser Library</h2>
+          <button type="button" class="btn btn-secondary btn-sm" id="refreshHistoryBtn">Refresh</button>
+        </div>
+        <p class="hint" style="margin-top:-4px;margin-bottom:12px;">
+          Study guides are saved locally inside your browser (<code>localStorage</code>) so you can re-read or re-download PDFs anytime.
+        </p>
+        <div id="historyList"><div class="empty">No study guides saved yet.</div></div>
+      </div>
+    </section>
+
+    <!-- SETTINGS PANEL -->
+    <section class="panel" id="panel-settings">
+      <div class="card">
+        <h2 class="card-title">Gemini API Key (Direct Browser Mode)</h2>
+        <p class="hint" style="margin-top:-4px;margin-bottom:14px;">
+          Because GitHub Pages is static hosting, your API key stays <strong>100% private in your own browser</strong> (<code>localStorage</code>) and is sent only to Google's Gemini API.
+          Get a free key from <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>.
+        </p>
+
+        <div style="margin-bottom:12px;">
+          <label class="field-label" for="geminiKey">Gemini API Key</label>
+          <div class="input-row">
+            <input type="password" id="geminiKey" placeholder="AIza..." autocomplete="off" />
+            <button type="button" class="btn btn-danger btn-sm" id="clearKeyBtn">Clear</button>
+          </div>
+        </div>
+
+        <div style="margin-bottom:16px;">
+          <label class="field-label" for="geminiModel">Gemini Model</label>
+          <input type="text" id="geminiModel" value="gemini-2.5-flash" list="geminiModels" />
+          <datalist id="geminiModels">
+            <option value="gemini-2.5-flash"></option>
+            <option value="gemini-2.5-pro"></option>
+            <option value="gemini-2.0-flash"></option>
+          </datalist>
+        </div>
+
+        <div style="margin-top:16px;">
+          <button type="button" class="btn btn-primary" id="saveSettingsBtn">Save Settings in Browser</button>
+          <div class="saved-toast" id="savedToast">Settings saved privately in this browser!</div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="site-footer">
+      100% Client-Side on GitHub Pages · No Tracking · Keys stay in your browser
+    </footer>
+  </main>
+
+  <script src="./analyzer.js"></script>
+  <script src="./pdf.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

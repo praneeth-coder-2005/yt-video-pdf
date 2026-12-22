@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>YT → PDF Studio</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --border: #dbe3ef;
+      --text: #0f172a;
+      --muted: #64748b;
+      --indigo: #1e3a8a;
+      --indigo-2: #2563eb;
+      --indigo-soft: #eff6ff;
+      --crimson: #dc2626;
+      --emerald: #059669;
+      --emerald-soft: #ecfdf5;
+      --amber: #b45309;
+      --amber-soft: #fffbeb;
+      --shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .topbar {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+      color: #fff;
+      padding: 18px 18px 22px;
+      border-bottom: 3px solid var(--crimson);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      box-shadow: 0 4px 18px rgba(15, 23, 42, 0.22);
+    }
+    .topbar-inner {
+      max-width: 780px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--crimson);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 16px;
+      box-shadow: 0 4px 12px rgba(220, 38, 38, 0.45);
+      flex-shrink: 0;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 18px;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+    }
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 11.5px;
+      color: #bfdbfe;
+    }
+    .mode-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      white-space: nowrap;
+    }
+
+    .container {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 16px 14px 48px;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: #e2e8f0;
+      padding: 4px;
+      border-radius: 12px;
+      margin-bottom: 16px;
+      gap: 4px;
+    }
+    .tab-btn {
+      border: 0;
+      background: transparent;
+      color: #475569;
+      font-weight: 700;
+      font-size: 13.5px;
+      padding: 10px 8px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tab-btn.active {
+      background: var(--surface);
+      color: var(--indigo);
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+    }
+
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+      margin-bottom: 14px;
+    }
+    .card-title {
+      font-size: 13px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--indigo);
+      margin: 0 0 12px;
+    }
+
+    label.field-label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #334155;
+      margin-bottom: 6px;
+    }
+    .input-row {
+      display: flex;
+      gap: 8px;
+    }
+    input[type="text"],
+    input[type="url"],
+    input[type="password"],
+    select {
+      width: 100%;
+      padding: 12px 13px;
+      font-size: 14.5px;
+      border: 1.5px solid var(--border);
+      border-radius: 11px;
+      background: var(--surface-2);
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    input:focus, select:focus {
+      border-color: var(--indigo-2);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+      background: #fff;
+    }
+
+    .btn {
+      border: 0;
+      border-radius: 11px;
+      font-weight: 700;
+      font-size: 14px;
+      padding: 12px 16px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      text-decoration: none;
+      transition: transform 0.08s ease, opacity 0.15s ease, background 0.15s ease;
+    }
+    .btn:active { transform: scale(0.985); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary {
+      width: 100%;
+      background: linear-gradient(135deg, var(--indigo) 0%, var(--indigo-2) 100%);
+      color: #fff;
+      font-size: 15.5px;
+      padding: 14px 18px;
+      box-shadow: 0 6px 18px rgba(30, 58, 138, 0.28);
+    }
+    .btn-secondary {
+      background: var(--indigo-soft);
+      color: var(--indigo);
+      border: 1px solid #bfdbfe;
+      white-space: nowrap;
+    }
+    .btn-emerald {
+      background: var(--emerald);
+      color: #fff;
+    }
+    .btn-danger {
+      background: #fef2f2;
+      color: var(--crimson);
+      border: 1px solid #fecaca;
+      padding: 8px 12px;
+      font-size: 12.5px;
+    }
+    .btn-sm {
+      padding: 8px 12px;
+      font-size: 12.5px;
+      border-radius: 9px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 14px;
+    }
+    @media (max-width: 560px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    .toggles {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin: 14px 0 16px;
+      padding: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+    .toggle-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #334155;
+      cursor: pointer;
+    }
+    .toggle-item input {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--indigo-2);
+      cursor: pointer;
+    }
+
+    .preview {
+      display: none;
+      margin-top: 12px;
+      padding: 10px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      gap: 12px;
+      align-items: center;
+    }
+    .preview.show { display: flex; }
+    .preview img {
+      width: 112px;
+      height: 63px;
+      object-fit: cover;
+      border-radius: 8px;
+      flex-shrink: 0;
+      background: #cbd5e1;
+    }
+    .preview-meta { min-width: 0; }
+    .preview-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      line-height: 1.3;
+      color: var(--text);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .preview-channel {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .progress-bar-bg {
+      height: 10px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 10px 0 8px;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--indigo-2), var(--crimson));
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+    .status-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 600;
+      color: #334155;
+      gap: 8px;
+    }
+    .log-box {
+      margin-top: 10px;
+      background: #0f172a;
+      color: #cbd5e1;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11.5px;
+      line-height: 1.5;
+      padding: 10px 12px;
+      border-radius: 10px;
+      max-height: 170px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+    }
+
+    .result-card {
+      background: var(--emerald-soft);
+      border: 1.5px solid #6ee7b7;
+    }
+    .result-stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 10px 0 14px;
+    }
+    .chip {
+      font-size: 12px;
+      font-weight: 700;
+      background: #fff;
+      color: #0f172a;
+      border: 1px solid #cbd5e1;
+      padding: 5px 9px;
+      border-radius: 999px;
+    }
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .note-box {
+      background: var(--amber-soft);
+      border: 1px solid #fde68a;
+      color: var(--amber);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      line-height: 1.45;
+      margin-top: 12px;
+    }
+    .err-box {
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #b91c1c;
+      border-radius: 10px;
+      padding: 11px 13px;
+      font-size: 13px;
+      line-height: 1.45;
+      margin-top: 10px;
+    }
+
+    .history-item {
+      display: flex;
+      gap: 12px;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface-2);
+      margin-bottom: 10px;
+      align-items: flex-start;
+    }
+    .history-item img {
+      width: 96px;
+      height: 54px;
+      object-fit: cover;
+      border-radius: 8px;
+      flex-shrink: 0;
+      background: #cbd5e1;
+    }
+    .history-body { flex: 1; min-width: 0; }
+    .history-title {
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.25;
+      margin-bottom: 3px;
+    }
+    .history-meta {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .hint {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 5px;
+      line-height: 1.4;
+    }
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 28px 10px;
+      font-size: 14px;
+    }
+    .saved-toast {
+      display: none;
+      margin-top: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--emerald);
+    }
+    .saved-toast.show { display: block; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon">▶</div>
+        <div>
+          <h1>YT → PDF Studio</h1>
+          <p>Analyze entire YouTube videos into clear, complete PDF study guides</p>
+        </div>
+      </div>
+      <div class="mode-pill" id="headerModePill">Loading...</div>
+    </div>
+  </header>
+
+  <main class="container">
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="analyze">Analyze</button>
+      <button class="tab-btn" data-tab="library">Library</button>
+      <button class="tab-btn" data-tab="settings">Settings</button>
+    </nav>
+
+    <!-- ANALYZE PANEL -->
+    <section class="panel active" id="panel-analyze">
+      <div class="card">
+        <h2 class="card-title">1. YouTube Video Input</h2>
+        <label class="field-label" for="ytUrl">YouTube URL or Video ID</label>
+        <div class="input-row">
+          <input type="url" id="ytUrl" placeholder="https://www.youtube.com/watch?v=..." autocomplete="off" />
+          <button type="button" class="btn btn-secondary" id="pasteBtn">Paste</button>
+        </div>
+
+        <div class="preview" id="previewCard">
+          <img id="previewThumb" alt="Video thumbnail" />
+          <div class="preview-meta">
+            <div class="preview-title" id="previewTitle"></div>
+            <div class="preview-channel" id="previewChannel"></div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <label class="field-label" for="modeSelect">Analysis Mode</label>
+            <select id="modeSelect">
+              <option value="auto">Auto (Best Available)</option>
+              <option value="gemini-video">Gemini Video (Visual + Audio)</option>
+              <option value="gemini-transcript">Gemini AI (Full Transcript)</option>
+              <option value="openai-transcript">OpenAI-Compatible (Transcript)</option>
+              <option value="local">Local Offline (No API Key)</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label" for="detailSelect">Detail Level</label>
+            <select id="detailSelect">
+              <option value="exhaustive">Exhaustive (Every Detail)</option>
+              <option value="balanced">Balanced</option>
+              <option value="concise">Concise Summary</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="margin-top: 12px;">
+          <label class="field-label" for="langInput">Output Language</label>
+          <input type="text" id="langInput" list="langList" value="English" placeholder="English, Hindi, Telugu, Spanish..." />
+          <datalist id="langList">
+            <option value="English"></option>
+            <option value="Hindi"></option>
+            <option value="Telugu"></option>
+            <option value="Tamil"></option>
+            <option value="Kannada"></option>
+            <option value="Spanish"></option>
+            <option value="French"></option>
+            <option value="German"></option>
+          </datalist>
+        </div>
+
+        <div class="toggles">
+          <label class="toggle-item">
+            <span>Include full timestamped transcript appendix</span>
+            <input type="checkbox" id="includeTranscript" checked />
+          </label>
+          <label class="toggle-item" id="downloadsToggleWrap">
+            <span>Save copy to Android Downloads folder</span>
+            <input type="checkbox" id="saveDownloads" checked />
+          </label>
+        </div>
+
+        <button type="button" class="btn btn-primary" id="analyzeBtn">
+          Analyze Entire Video &amp; Generate PDF
+        </button>
+        <div class="err-box" id="formError" style="display:none;"></div>
+      </div>
+
+      <!-- PROGRESS CARD -->
+      <div class="card" id="progressCard" style="display:none;">
+        <h2 class="card-title">Live Analysis Progress</h2>
+        <div class="status-line">
+          <span id="statusMessage">Starting...</span>
+          <span id="statusPercent">0%</span>
+        </div>
+        <div class="progress-bar-bg">
+          <div class="progress-bar-fill" id="progressFill"></div>
+        </div>
+        <div class="log-box" id="logBox"></div>
+      </div>
+
+      <!-- RESULT CARD -->
+      <div class="card result-card" id="resultCard" style="display:none;">
+        <h2 class="card-title" style="color:var(--emerald);">PDF Generated Successfully</h2>
+        <div style="font-size:16px;font-weight:800;margin-bottom:4px;" id="resultTitle"></div>
+        <div style="font-size:13px;color:#334155;" id="resultChannel"></div>
+        <div class="result-stats" id="resultStats"></div>
+        <div class="btn-row">
+          <a class="btn btn-emerald" id="downloadPdfBtn" href="#" target="_blank">Download PDF</a>
+          <a class="btn btn-secondary" id="viewPdfBtn" href="#" target="_blank">Open / View PDF</a>
+        </div>
+        <div class="hint" id="downloadsPathNote" style="margin-top:10px;color:#065f46;font-weight:600;"></div>
+        <div id="resultWarnings"></div>
+      </div>
+    </section>
+
+    <!-- LIBRARY PANEL -->
+    <section class="panel" id="panel-library">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <h2 class="card-title" style="margin:0;">Generated PDFs</h2>
+          <button type="button" class="btn btn-secondary btn-sm" id="refreshHistoryBtn">Refresh</button>
+        </div>
+        <div id="historyList"><div class="empty">No PDFs generated yet.</div></div>
+      </div>
+    </section>
+
+    <!-- SETTINGS PANEL -->
+    <section class="panel" id="panel-settings">
+      <div class="card">
+        <h2 class="card-title">AI Analysis Keys (Optional)</h2>
+        <p class="hint" style="margin-top:-4px;margin-bottom:14px;">
+          Works immediately in <strong>Local Offline Mode</strong> with zero API key. Add a free
+          <strong>Gemini API key</strong> for deep textbook-grade topic explanations, code/formula blocks,
+          comparison tables, Q&amp;A, and direct visual slide analysis (even on videos without captions).
+        </p>
+
+        <div style="margin-bottom:12px;">
+          <label class="field-label" for="geminiKey">Gemini API Key</label>
+          <input type="password" id="geminiKey" placeholder="AIza..." autocomplete="off" />
+          <div class="hint" id="geminiKeyStatus">Stored locally only in data/settings.json (chmod 600).</div>
+        </div>
+
+        <div style="margin-bottom:16px;">
+          <label class="field-label" for="geminiModel">Gemini Model</label>
+          <input type="text" id="geminiModel" value="gemini-2.5-flash" list="geminiModels" />
+          <datalist id="geminiModels">
+            <option value="gemini-2.5-flash"></option>
+            <option value="gemini-2.5-pro"></option>
+            <option value="gemini-2.0-flash"></option>
+          </datalist>
+        </div>
+
+        <hr style="border:0;border-top:1px solid var(--border);margin:16px 0;" />
+
+        <div style="margin-bottom:12px;">
+          <label class="field-label" for="openaiKey">OpenAI-Compatible API Key (Optional)</label>
+          <input type="password" id="openaiKey" placeholder="sk-..." autocomplete="off" />
+          <div class="hint" id="openaiKeyStatus">Works with OpenAI, OpenRouter, Groq, DeepSeek, or local Ollama.</div>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <label class="field-label" for="openaiBase">API Base URL</label>
+            <input type="text" id="openaiBase" value="https://api.openai.com/v1" />
+          </div>
+          <div>
+            <label class="field-label" for="openaiModel">Model Name</label>
+            <input type="text" id="openaiModel" value="gpt-4o-mini" />
+          </div>
+        </div>
+
+        <div style="margin-top:16px;">
+          <button type="button" class="btn btn-primary" id="saveSettingsBtn">Save Settings</button>
+          <div class="saved-toast" id="savedToast">Settings saved locally!</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    let pollTimer = null;
+    let previewTimer = null;
+    let lastPreviewUrl = "";
+
+    // Tabs
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        $("panel-" + btn.dataset.tab).classList.add("active");
+        if (btn.dataset.tab === "library") loadHistory();
+      });
+    });
+
+    function fmtSize(bytes) {
+      if (!bytes) return "0 KB";
+      if (bytes >= 1048576) return (bytes / 1048576).toFixed(2) + " MB";
+      return (bytes / 1024).toFixed(1) + " KB";
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    async function loadSettings() {
+      const res = await fetch("/api/settings");
+      const cfg = await res.json();
+      $("modeSelect").value = cfg.mode || "auto";
+      $("detailSelect").value = cfg.detail_level || "exhaustive";
+      $("langInput").value = cfg.target_language || "English";
+      $("includeTranscript").checked = !!cfg.include_transcript;
+      $("saveDownloads").checked = !!cfg.save_to_downloads;
+      if (!cfg.android_downloads_available) {
+        $("downloadsToggleWrap").style.opacity = "0.55";
+      }
+
+      $("geminiModel").value = cfg.gemini_model || "gemini-2.5-flash";
+      $("openaiBase").value = cfg.openai_base_url || "https://api.openai.com/v1";
+      $("openaiModel").value = cfg.openai_model || "gpt-4o-mini";
+
+      if (cfg.gemini_api_key_set) {
+        $("geminiKey").value = cfg.gemini_api_key_masked;
+        $("geminiKeyStatus").textContent = "Key configured (" + cfg.gemini_api_key_masked + "). Leave blank or clear to remove.";
+      } else {
+        $("geminiKey").value = "";
+        $("geminiKeyStatus").textContent = "Not set yet — local offline analysis is active.";
+      }
+
+      if (cfg.openai_api_key_set) {
+        $("openaiKey").value = cfg.openai_api_key_masked;
+        $("openaiKeyStatus").textContent = "Key configured (" + cfg.openai_api_key_masked + ").";
+      } else {
+        $("openaiKey").value = "";
+      }
+
+      const pill = $("headerModePill");
+      if (cfg.gemini_api_key_set) {
+        pill.textContent = "AI Ready · Gemini";
+      } else if (cfg.openai_api_key_set) {
+        pill.textContent = "AI Ready · OpenAI";
+      } else {
+        pill.textContent = "Local Mode Ready";
+      }
+    }
+
+    $("saveSettingsBtn").addEventListener("click", async () => {
+      const payload = {
+        mode: $("modeSelect").value,
+        detail_level: $("detailSelect").value,
+        target_language: $("langInput").value.trim() || "English",
+        include_transcript: $("includeTranscript").checked,
+        save_to_downloads: $("saveDownloads").checked,
+        gemini_api_key: $("geminiKey").value.trim(),
+        gemini_model: $("geminiModel").value.trim() || "gemini-2.5-flash",
+        openai_api_key: $("openaiKey").value.trim(),
+        openai_base_url: $("openaiBase").value.trim() || "https://api.openai.com/v1",
+        openai_model: $("openaiModel").value.trim() || "gpt-4o-mini",
+      };
+      const res = await fetch("/api/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (res.ok) {
+        await loadSettings();
+        $("savedToast").classList.add("show");
+        setTimeout(() => $("savedToast").classList.remove("show"), 2600);
+      }
+    });
+
+    async function fetchPreview(url) {
+      if (!url || url === lastPreviewUrl) return;
+      lastPreviewUrl = url;
+      try {
+        const res = await fetch("/api/preview?url=" + encodeURIComponent(url));
+        if (!res.ok) {
+          $("previewCard").classList.remove("show");
+          return;
+        }
+        const data = await res.json();
+        $("previewThumb").src = data.thumbnail_url;
+        $("previewTitle").textContent = data.title || data.video_id;
+        $("previewChannel").textContent = data.channel || "YouTube";
+        $("previewCard").classList.add("show");
+      } catch {
+        $("previewCard").classList.remove("show");
+      }
+    }
+
+    $("ytUrl").addEventListener("input", () => {
+      clearTimeout(previewTimer);
+      const val = $("ytUrl").value.trim();
+      if (val.length >= 11) {
+        previewTimer = setTimeout(() => fetchPreview(val), 420);
+      } else {
+        $("previewCard").classList.remove("show");
+        lastPreviewUrl = "";
+      }
+    });
+
+    $("pasteBtn").addEventListener("click", async () => {
+      try {
+        const text = await navigator.clipboard.readText();
+        if (text) {
+          $("ytUrl").value = text.trim();
+          fetchPreview(text.trim());
+        }
+      } catch {
+        $("ytUrl").focus();
+      }
+    });
+
+    function showError(msg) {
+      const box = $("formError");
+      if (!msg) {
+        box.style.display = "none";
+        box.textContent = "";
+      } else {
+        box.style.display = "block";
+        box.textContent = msg;
+      }
+    }
+
+    $("analyzeBtn").addEventListener("click", async () => {
+      const url = $("ytUrl").value.trim();
+      showError("");
+      if (!url) {
+        showError("Please paste a YouTube video URL first.");
+        return;
+      }
+
+      $("analyzeBtn").disabled = true;
+      $("analyzeBtn").textContent = "Analyzing Video...";
+      $("resultCard").style.display = "none";
+      $("progressCard").style.display = "block";
+      $("progressFill").style.width = "4%";
+      $("statusPercent").textContent = "4%";
+      $("statusMessage").textContent = "Queueing job...";
+      $("logBox").textContent = "";
+
+      try {
+        const res = await fetch("/api/analyze", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            url,
+            mode: $("modeSelect").value,
+            detail_level: $("detailSelect").value,
+            language: $("langInput").value.trim() || "English",
+            include_transcript: $("includeTranscript").checked,
+            save_to_downloads: $("saveDownloads").checked,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Could not start analysis.");
+        pollJob(data.job_id);
+      } catch (err) {
+        showError(err.message);
+        resetBtn();
+      }
+    });
+
+    function resetBtn() {
+      $("analyzeBtn").disabled = false;
+      $("analyzeBtn").textContent = "Analyze Entire Video & Generate PDF";
+    }
+
+    function pollJob(jobId) {
+      if (pollTimer) clearInterval(pollTimer);
+      pollTimer = setInterval(async () => {
+        try {
+          const res = await fetch("/api/jobs/" + jobId);
+          if (!res.ok) return;
+          const job = await res.json();
+          const pct = job.percent || 0;
+          $("progressFill").style.width = pct + "%";
+          $("statusPercent").textContent = pct + "%";
+          $("statusMessage").textContent = job.message || job.stage;
+          const logEl = $("logBox");
+          logEl.textContent = (job.logs || []).join("\n");
+          logEl.scrollTop = logEl.scrollHeight;
+
+          if (job.status === "done") {
+            clearInterval(pollTimer);
+            pollTimer = null;
+            resetBtn();
+            showResult(job.result);
+          } else if (job.status === "error") {
+            clearInterval(pollTimer);
+            pollTimer = null;
+            resetBtn();
+            showError(job.error || "Analysis failed.");
+          }
+        } catch {
+          // retry next tick
+        }
+      }, 1000);
+    }
+
+    function showResult(item) {
+      if (!item) return;
+      $("resultTitle").textContent = item.title;
+      $("resultChannel").textContent = item.channel + " · " + item.duration;
+      $("resultStats").innerHTML = `
+        <span class="chip">${item.topics_count} Topics</span>
+        <span class="chip">${item.pages} Pages</span>
+        <span class="chip">${fmtSize(item.size_bytes)}</span>
+        <span class="chip">${escapeHtml(item.mode)}</span>
+        <span class="chip">${item.elapsed_sec}s</span>
+      `;
+      const encoded = encodeURIComponent(item.filename);
+      $("downloadPdfBtn").href = "/api/pdf/" + encoded + "?download=1";
+      $("viewPdfBtn").href = "/api/pdf/" + encoded;
+      $("downloadsPathNote").textContent = item.downloads_path
+        ? "Saved copy to: " + item.downloads_path
+        : "";
+      const warnEl = $("resultWarnings");
+      warnEl.innerHTML = (item.warnings || [])
+        .map((w) => `<div class="note-box">${escapeHtml(w)}</div>`)
+        .join("");
+      $("resultCard").style.display = "block";
+      $("resultCard").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    async function loadHistory() {
+      const res = await fetch("/api/history");
+      const data = await res.json();
+      const items = data.items || [];
+      const container = $("historyList");
+      if (!items.length) {
+        container.innerHTML = '<div class="empty">No PDFs generated yet. Analyze a YouTube video to build your library!</div>';
+        return;
+      }
+      container.innerHTML = items
+        .map((item) => {
+          const enc = encodeURIComponent(item.filename);
+          const thumb = `https://i.ytimg.com/vi/${escapeHtml(item.video_id)}/hqdefault.jpg`;
+          return `
+            <div class="history-item">
+              <img src="${thumb}" alt="thumb" loading="lazy" />
+              <div class="history-body">
+                <div class="history-title">${escapeHtml(item.title)}</div>
+                <div class="history-meta">
+                  ${escapeHtml(item.channel)} · ${escapeHtml(item.duration)} · ${item.topics_count} topics · ${item.pages} pages · ${fmtSize(item.size_bytes)}
+                </div>
+                <div class="btn-row">
+                  <a class="btn btn-emerald btn-sm" href="/api/pdf/${enc}?download=1">Download</a>
+                  <a class="btn btn-secondary btn-sm" href="/api/pdf/${enc}" target="_blank">View</a>
+                  <button class="btn btn-danger" onclick="deleteItem('${enc}')">Delete</button>
+                </div>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    async function deleteItem(encodedName) {
+      await fetch("/api/history/" + encodedName, { method: "DELETE" });
+      loadHistory();
+    }
+
+    $("refreshHistoryBtn").addEventListener("click", loadHistory);
+    loadSettings();
+  </script>
+</body>
+</html>
