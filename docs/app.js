@@ -22,9 +22,13 @@
 
   function loadSettings() {
     try {
-      const merged = { ...defaultSettings, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}") };
-      if (!merged.geminiModel || merged.geminiModel === "gemini-2.5-flash") {
+      const raw = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}");
+      const merged = { ...defaultSettings, ...raw };
+      if (!merged.geminiModel || merged.geminiModel === "gemini-2.5-flash" || merged.geminiModel === "models/gemini-2.5-flash") {
         merged.geminiModel = "gemini-3.5-flash-lite";
+        if (raw.geminiModel) {
+          localStorage.setItem(SETTINGS_KEY, JSON.stringify(merged));
+        }
       }
       return merged;
     } catch {

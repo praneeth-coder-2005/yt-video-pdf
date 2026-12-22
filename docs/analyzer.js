@@ -362,7 +362,8 @@ Rules:
 
   async function analyzeWithGeminiVideo({ meta, apiKey, model, language, detailLevel, onProgress }) {
     if (!apiKey) throw new Error("Please add your Gemini API key in Settings first.");
-    onProgress("Sending YouTube video directly to Gemini (visuals + audio)...", 35);
+    const activeModel = String(model || "gemini-3.5-flash-lite").trim();
+    onProgress(`Sending YouTube video directly to Gemini (${activeModel})...`, 35);
     const prompt =
       `Watch and listen to this ENTIRE YouTube video carefully from 00:00 to the very end, ` +
       `including slides, diagrams, whiteboard notes, on-screen text, code, demos, and narration.\n\n` +
