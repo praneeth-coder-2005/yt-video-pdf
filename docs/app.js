@@ -16,6 +16,7 @@
     geminiKey: "",
     geminiModel: "gemini-3.5-flash-lite",
     detailLevel: "exhaustive",
+    videoFps: "0.2",
     language: "English",
     includeTranscript: true
   };
@@ -74,6 +75,7 @@
     const s = loadSettings();
     $("modeSelect").value = s.mode;
     $("detailSelect").value = s.detailLevel;
+    $("fpsSelect").value = String(s.videoFps || "0.2");
     $("langInput").value = s.language;
     $("includeTranscript").checked = !!s.includeTranscript;
     $("geminiKey").value = s.geminiKey || "";
@@ -87,16 +89,20 @@
     const hasKey = !!loadSettings().geminiKey;
     const hint = $("modeHint");
     const txWrap = $("transcriptWrap");
+    const fpsWrap = $("fpsWrap");
     if (mode === "gemini-video") {
       txWrap.style.display = "none";
+      fpsWrap.style.display = "block";
       hint.innerHTML = hasKey
-        ? "Reads the <strong>entire YouTube video directly</strong> (slides, code on screen, diagrams & audio) — even with no captions."
+        ? "Reads the <strong>entire YouTube video directly</strong> (slides, code on screen, diagrams & audio). Uses <strong>0.2 fps</strong> by default so longer videos stay within Gemini's Free Tier quota."
         : "<strong>Needs a free Gemini API key</strong> in the Settings tab. Direct video mode works right on GitHub Pages with no backend!";
     } else if (mode === "gemini-transcript") {
       txWrap.style.display = "block";
-      hint.innerHTML = "Paste captions or upload an <strong>.SRT / .VTT / .TXT</strong> transcript below. Great for super long lectures (auto-chunked).";
+      fpsWrap.style.display = "none";
+      hint.innerHTML = "Paste captions or upload an <strong>.SRT / .VTT / .TXT</strong> transcript below. Uses ~10× fewer tokens than direct video mode!";
     } else {
       txWrap.style.display = "block";
+      fpsWrap.style.display = "none";
       hint.innerHTML = "<strong>Zero API key needed!</strong> Paste captions or upload an <strong>.SRT / .VTT / .TXT</strong> transcript below for instant browser-side TF-IDF analysis.";
     }
   }
@@ -119,6 +125,7 @@
       ...loadSettings(),
       mode: $("modeSelect").value,
       detailLevel: $("detailSelect").value,
+      videoFps: $("fpsSelect").value,
       language: $("langInput").value.trim() || "English",
       includeTranscript: $("includeTranscript").checked,
       geminiKey: $("geminiKey").value.trim(),
@@ -245,11 +252,12 @@
     const s = loadSettings();
     const mode = $("modeSelect").value;
     const detailLevel = $("detailSelect").value;
+    const videoFps = Number($("fpsSelect").value) || 0.2;
     const language = $("langInput").value.trim() || "English";
     const includeTranscript = $("includeTranscript").checked;
     const rawTranscript = $("transcriptInput").value.trim();
 
-    saveSettings({ ...s, mode, detailLevel, language, includeTranscript });
+    saveSettings({ ...s, mode, detailLevel, videoFps: String(videoFps), language, includeTranscript });
 
     $("analyzeBtn").disabled = true;
     $("analyzeBtn").textContent = "Analyzing Video...";
@@ -280,6 +288,7 @@
           model: s.geminiModel,
           language,
           detailLevel,
+          videoFps,
           onProgress: logProgress
         });
       } else if (mode === "gemini-transcript") {

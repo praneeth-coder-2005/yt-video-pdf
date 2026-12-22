@@ -438,12 +438,16 @@ Rules:
 - Never fabricate facts not present in the video.`;
   }
 
-  async function callGemini({ apiKey, model, prompt, youtubeUrl, maxTokens = 32768 }, _retried = false) {
+  async function callGemini({ apiKey, model, prompt, youtubeUrl, videoFps = 0.2, maxTokens = 32768 }, _retried = false) {
     const modelName = String(model || "gemini-3.5-flash-lite").trim().replace(/^models\//, "");
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent`;
     const parts = [];
     if (youtubeUrl) {
-      parts.push({ file_data: { file_uri: youtubeUrl } });
+      const videoPart = { file_data: { file_uri: youtubeUrl } };
+      if (videoFps && Number(videoFps) > 0 && Number(videoFps) < 1) {
+        videoPart.video_metadata = { fps: Number(videoFps) };
+      }
+      parts.push(videoPart);
     }
     parts.push({ text: prompt });
 
@@ -464,15 +468,28 @@ Rules:
     });
 
     if (!res.ok) {
-      const errText = (await res.text()).slice(0, 600);
+      const errText = (await res.text()).slice(0, 700);
       if (res.status === 404 && !_retried) {
         const match = errText.match(/use\s+(models\/[A-Za-z0-9._-]+)/i);
         if (match && match[1]) {
-          return callGemini({ apiKey, model: match[1], prompt, youtubeUrl, maxTokens }, true);
+          return callGemini({ apiKey, model: match[1], prompt, youtubeUrl, videoFps, maxTokens }, true);
         }
       }
+      // Fallback if model rejects video_metadata
+      if (res.status === 400 && videoFps && /video_metadata|fps/i.test(errText) && !_retried) {
+        return callGemini({ apiKey, model, prompt, youtubeUrl, videoFps: 0, maxTokens }, true);
+      }
       if (res.status === 400 && maxTokens > 16384 && /maxOutputTokens|token/i.test(errText) && !_retried) {
-        return callGemini({ apiKey, model, prompt, youtubeUrl, maxTokens: 16384 }, true);
+        return callGemini({ apiKey, model, prompt, youtubeUrl, videoFps, maxTokens: 16384 }, true);
+      }
+      if (res.status === 429) {
+        const retryMatch = errText.match(/retry in\s+([0-9.]+s)/i);
+        const waitHint = retryMatch ? ` Please wait ${retryMatch[1]} before retrying.` : " Please wait ~60 seconds before retrying.";
+        throw new Error(
+          `Gemini Free Tier rate limit reached (250,000 input tokens/min).${waitHint} ` +
+          `Tip: set Video Frame Rate to "Ultra-Low (0.1 fps)" for long videos, or switch to ` +
+          `"Gemini AI · Transcript" mode which uses ~10× fewer tokens!`
+        );
       }
       throw new Error(`Gemini API HTTP ${res.status}: ${errText}`);
     }
@@ -486,10 +503,11 @@ Rules:
     return text;
   }
 
-  async function analyzeWithGeminiVideo({ meta, apiKey, model, language, detailLevel, onProgress }) {
+  async function analyzeWithGeminiVideo({ meta, apiKey, model, language, detailLevel, videoFps = 0.2, onProgress }) {
     if (!apiKey) throw new Error("Please add your Gemini API key in Settings first.");
     const activeModel = String(model || "gemini-3.5-flash-lite").trim();
-    onProgress(`Sending YouTube video directly to Gemini (${activeModel})...`, 35);
+    const fps = Number(videoFps) > 0 ? Number(videoFps) : 0.2;
+    onProgress(`Sending YouTube video to Gemini (${activeModel} · ${fps} fps token-saver)...`, 35);
     const jsonRules =
       `\n\nSTRICT JSON RULE: Escape every double quote inside string values as \\", ` +
       `use \\n for newlines inside strings, and NEVER leave trailing commas before } or ].`;
@@ -503,26 +521,11 @@ Rules:
       apiKey,
       model: activeModel,
       prompt,
-      youtubeUrl: meta.url
+      youtubeUrl: meta.url,
+      videoFps: fps
     });
     onProgress("Structuring complete topic breakdown...", 78);
-    let parsed;
-    try {
-      parsed = extractJsonObject(rawText);
-    } catch {
-      onProgress("Retrying with stricter JSON formatting...", 64);
-      const retryPrompt =
-        `Watch this YouTube video (${meta.title}) and output a COMPLETE but compact, STRICTLY VALID RFC-8259 JSON object.\n` +
-        `Double-check every property name is double-quoted, no trailing commas, and escape internal quotes.\n\n` +
-        schemaPrompt(language, detailLevel === "exhaustive" ? "balanced" : detailLevel) + jsonRules;
-      const retryText = await callGemini({
-        apiKey,
-        model: activeModel,
-        prompt: retryPrompt,
-        youtubeUrl: meta.url
-      });
-      parsed = extractJsonObject(retryText);
-    }
+    const parsed = extractJsonObject(rawText);
     return normalizeAnalysis(parsed, meta, "gemini-video", activeModel, language, []);
   }
 

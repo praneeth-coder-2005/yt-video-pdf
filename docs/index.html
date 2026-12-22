@@ -67,6 +67,16 @@
           </div>
         </div>
 
+        <div id="fpsWrap" style="margin-top:13px;">
+          <label class="field-label" for="fpsSelect">Video Frame Sampling (Saves Free-Tier Tokens)</label>
+          <select id="fpsSelect">
+            <option value="0.2">Free-Tier Friendly · 0.2 fps (1 frame / 5s · Recommended)</option>
+            <option value="0.1">Ultra-Low Tokens · 0.1 fps (1 frame / 10s · Long Videos)</option>
+            <option value="0.5">Balanced · 0.5 fps (1 frame / 2s)</option>
+            <option value="1">High Detail · 1.0 fps (1 frame / sec · Short Videos)</option>
+          </select>
+        </div>
+
         <div class="banner-info" id="modeHint"></div>
 
         <div id="transcriptWrap" style="display:none;margin-top:13px;">
@@ -193,12 +203,12 @@
     </section>
 
     <footer class="site-footer">
-      100% Client-Side on GitHub Pages · v3 (gemini-3.5-flash-lite) · Keys stay in your browser
+      100% Client-Side on GitHub Pages · v4 (token-saver) · Keys stay in your browser
     </footer>
   </main>
 
-  <script src="./analyzer.js?v=20261222c"></script>
-  <script src="./pdf.js?v=20261222c"></script>
-  <script src="./app.js?v=20261222c"></script>
+  <script src="./analyzer.js?v=20261222d"></script>
+  <script src="./pdf.js?v=20261222d"></script>
+  <script src="./app.js?v=20261222d"></script>
 </body>
 </html>
