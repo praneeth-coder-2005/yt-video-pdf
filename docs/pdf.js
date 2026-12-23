@@ -659,6 +659,568 @@
     return { doc, recordedPages, totalPages };
   }
 
+  function buildMarkdownDoc({ meta, analysis, segments, includeTranscript, thumbDataUrl, tocPages }) {
+    const { jsPDF } = root.jspdf;
+    const doc = new jsPDF({ orientation: "p", unit: "mm", format: "a4" });
+    const W = doc.internal.pageSize.getWidth();
+    const H = doc.internal.pageSize.getHeight();
+    const L = 15;
+    const R = 15;
+    const CW = W - L - R;
+    const BOTTOM = H - 17;
+
+    let y = 18;
+    const recordedPages = {};
+    const fmtTs = root.YTAnalyzer.formatTimestamp;
+    const ytTsUrl = root.YTAnalyzer.timestampUrl;
+    const parseTs = root.YTAnalyzer.parseTimestampStr;
+
+    const ensureSpace = (needed) => {
+      if (y + needed > BOTTOM) {
+        doc.addPage();
+        y = 18;
+      }
+    };
+
+    const drawCodeBox = (langLabel, codeLines) => {
+      const lineH = 3.85;
+      doc.setFont("courier", "normal");
+      doc.setFontSize(7.6);
+      const wrapped = [];
+      for (const rl of codeLines) {
+        const clean = String(rl || "").replace(/[^\x09\x20-\x7E]/g, "");
+        const parts = doc.splitTextToSize(clean || " ", CW - 8);
+        wrapped.push(...parts);
+      }
+      if (!wrapped.length) return;
+      const maxPerBox = 30;
+      for (let i = 0; i < wrapped.length; i += maxPerBox) {
+        const chunk = wrapped.slice(i, i + maxPerBox);
+        const h = 7.5 + chunk.length * lineH + 3;
+        ensureSpace(Math.min(h + 2, 125));
+        doc.setFillColor(...C.slateDark);
+        doc.rect(L, y, CW, h, "F");
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(6.9);
+        doc.setTextColor(148, 163, 184);
+        const hdr = (langLabel ? langLabel.toUpperCase() : "CODE / FORMULA") + (i > 0 ? " (CONT.)" : "");
+        doc.text(hdr, L + 4, y + 4.4);
+        doc.setFont("courier", "normal");
+        doc.setFontSize(7.6);
+        doc.setTextColor(...C.codeText);
+        let cy = y + 8.7;
+        for (const wl of chunk) {
+          doc.text(wl, L + 4, cy);
+          cy += lineH;
+        }
+        y += h + 3.0;
+      }
+    };
+
+    const drawQuoteBox = (text) => {
+      const body = cleanText(text);
+      if (!body) return;
+      const isTakeaway = /takeaway|summary|remember|important|tip|note/i.test(body.slice(0, 32));
+      const bg = isTakeaway ? C.mintBg : C.amberBg;
+      const accent = isTakeaway ? C.mint : C.amber;
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(8.8);
+      const lines = doc.splitTextToSize(body, CW - 10);
+      const lineH = 4.35;
+      const h = 4.5 + lines.length * lineH + 2.2;
+      if (h > 90) {
+        ensureSpace(14);
+        doc.setFillColor(...accent);
+        doc.rect(L, y - 3, 1.5, 4, "F");
+        for (const ln of lines) {
+          ensureSpace(lineH + 1.5);
+          doc.text(ln, L + 4.5, y);
+          y += lineH;
+        }
+        y += 2.5;
+        return;
+      }
+      ensureSpace(h + 2);
+      doc.setFillColor(...bg);
+      doc.rect(L, y, CW, h, "F");
+      doc.setFillColor(...accent);
+      doc.rect(L, y, 1.8, h, "F");
+      doc.setTextColor(...C.text);
+      doc.text(lines, L + 5, y + 5.2);
+      y += h + 2.8;
+    };
+
+    const drawRichParagraph = (rawText, xStart = L, maxW = CW, fontSize = 9.1, lineH = 4.65) => {
+      const text = String(rawText || "")
+        .replace(/`([^`]+)`/g, "$1")
+        .replace(/→/g, "->")
+        .replace(/←/g, "<-")
+        .replace(/⇒/g, "=>")
+        .replace(/≤/g, "<=")
+        .replace(/≥/g, ">=")
+        .replace(/≠/g, "!=")
+        .replace(/≈/g, "~=")
+        .replace(/×/g, "x")
+        .replace(/–|—/g, " - ")
+        .replace(/[•◦▪▸►]/g, "-")
+        .replace(/[“”]/g, '"')
+        .replace(/[‘’]/g, "'")
+        .replace(/…/g, "...")
+        .replace(/[\u00a0]/g, " ")
+        .replace(/[^\x09\x0A\x20-\x7E\xA1-\xFF]/g, "")
+        .trim();
+      if (!text) return;
+
+      // Tokenize **bold** spans cleanly for true inline bold rendering
+      const segs = [];
+      const re = /\*\*(.+?)\*\*/g;
+      let lastIdx = 0;
+      let m;
+      while ((m = re.exec(text)) !== null) {
+        if (m.index > lastIdx) segs.push({ bold: false, str: text.slice(lastIdx, m.index).replace(/\*/g, "") });
+        segs.push({ bold: true, str: m[1] });
+        lastIdx = re.lastIndex;
+      }
+      if (lastIdx < text.length) segs.push({ bold: false, str: text.slice(lastIdx).replace(/\*/g, "") });
+
+      // Flatten into words preserving bold state
+      const tokens = [];
+      for (const seg of segs) {
+        const parts = seg.str.split(/(\s+)/);
+        for (const p of parts) {
+          if (p) tokens.push({ bold: seg.bold, str: p });
+        }
+      }
+
+      let cx = xStart;
+      doc.setFontSize(fontSize);
+      doc.setTextColor(...C.text);
+      ensureSpace(lineH + 1);
+      for (const tk of tokens) {
+        doc.setFont("helvetica", tk.bold ? "bold" : "normal");
+        const isSpace = /^\s+$/.test(tk.str);
+        const w = doc.getTextWidth(tk.str);
+        if (!isSpace && cx > xStart && cx + w > xStart + maxW) {
+          y += lineH;
+          cx = xStart;
+          ensureSpace(lineH + 1);
+        }
+        if (isSpace && cx === xStart) continue;
+        // Hard-wrap single extra-long token (e.g. URL)
+        if (!isSpace && w > maxW) {
+          const splitParts = doc.splitTextToSize(tk.str, maxW);
+          for (let si = 0; si < splitParts.length; si++) {
+            if (si > 0) {
+              y += lineH;
+              cx = xStart;
+              ensureSpace(lineH + 1);
+            }
+            doc.text(splitParts[si], cx, y);
+            cx += doc.getTextWidth(splitParts[si]);
+          }
+          continue;
+        }
+        doc.text(tk.str, cx, y);
+        cx += w;
+      }
+      y += lineH;
+    };
+
+    // ==================== PAGE 1: COVER ====================
+    doc.setFillColor(...C.indigo);
+    doc.rect(0, 0, W, 34, "F");
+    doc.setFillColor(...C.crimson);
+    doc.rect(0, 34, W, 1.6, "F");
+
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(8.2);
+    doc.setTextColor(191, 219, 254);
+    doc.text("COMPLETE MINUTE-BY-MINUTE STUDY NOTES", L, 13);
+    doc.setFontSize(15.5);
+    doc.setTextColor(...C.white);
+    doc.text(analysis.analysis_mode === "gemini-video" ? "AI MULTIMODAL (VIDEO + AUDIO)" : "AI TRANSCRIPT STUDY GUIDE", L, 24);
+
+    y = 43;
+    if (thumbDataUrl) {
+      try {
+        const imgW = 126;
+        const imgH = 71;
+        const imgX = (W - imgW) / 2;
+        doc.setDrawColor(...C.border);
+        doc.rect(imgX - 0.6, y - 0.6, imgW + 1.2, imgH + 1.2, "D");
+        doc.addImage(thumbDataUrl, "JPEG", imgX, y, imgW, imgH);
+        y += imgH + 9;
+      } catch {
+        y += 3;
+      }
+    }
+
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(19.5);
+    doc.setTextColor(...C.slateDark);
+    const titleLines = doc.splitTextToSize(cleanText(meta.title), CW);
+    doc.text(titleLines, L, y);
+    y += titleLines.length * 7.8 + 2.5;
+
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(10.5);
+    doc.setTextColor(...C.indigoMid);
+    doc.text(cleanText(meta.channel || "YouTube"), L, y);
+    y += 5.5;
+    doc.setFont("courier", "normal");
+    doc.setFontSize(8);
+    doc.setTextColor(...C.muted);
+    doc.textWithLink(meta.url, L, y, { url: meta.url });
+    y += 8;
+
+    const mdWords = analysis.word_count || String(analysis.markdown_notes || "").split(/\s+/).filter(Boolean).length;
+    const stats = [
+      ["SECTIONS / MINUTES", String((analysis.topics || []).length)],
+      ["DURATION", fmtTs(analysis.duration || meta.duration || 0)],
+      ["NOTE WORDS", mdWords.toLocaleString()],
+      ["MODEL", analysis.model_used || "gemini"],
+      ["LANGUAGE", analysis.language || "English"],
+      ["GENERATED", new Date().toLocaleDateString()]
+    ];
+    const cw3 = CW / 3;
+    const ch = 13.5;
+    for (let i = 0; i < stats.length; i++) {
+      const gx = L + (i % 3) * cw3;
+      const gy = y + Math.floor(i / 3) * ch;
+      doc.setFillColor(...C.slateBg);
+      doc.setDrawColor(...C.border);
+      doc.rect(gx, gy, cw3 - 1.6, ch - 1.6, "FD");
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(6.6);
+      doc.setTextColor(...C.muted);
+      doc.text(stats[i][0], gx + 3, gy + 4.4);
+      doc.setFontSize(8.7);
+      doc.setTextColor(...C.slateDark);
+      doc.text(cleanText(stats[i][1]).slice(0, 26), gx + 3, gy + 9.4);
+    }
+    y += ch * 2 + 8;
+
+    if (analysis.overview) {
+      drawQuoteBox(`Executive Summary: ${analysis.overview}`);
+    }
+
+    // ==================== PAGE 2: TABLE OF CONTENTS ====================
+    const tocList = analysis.topics || [];
+    if (tocList.length) {
+      doc.addPage();
+      y = 20;
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(15.5);
+      doc.setTextColor(...C.indigo);
+      doc.text("TABLE OF CONTENTS (MINUTE-BY-MINUTE)", L, y);
+      doc.setDrawColor(...C.indigo);
+      doc.setLineWidth(0.6);
+      doc.line(L, y + 2, L + 52, y + 2);
+      y += 9;
+
+      tocList.forEach((t, idx) => {
+        ensureSpace(7.5);
+        const key = `h2_${idx + 1}`;
+        const pg = tocPages?.[key];
+        const tsText = t.start_time || t.end_time ? `${fmtTs(t.start_time)}` : "";
+        const yt = ytTsUrl(meta.video_id, t.start_time);
+
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(8.9);
+        doc.setTextColor(...C.slateDark);
+        const lbl = cleanText(`${idx + 1}. ${t.title}`).slice(0, 74);
+        if (pg) doc.textWithLink(lbl, L, y, { pageNumber: pg });
+        else doc.text(lbl, L, y);
+
+        if (tsText) {
+          doc.setFont("courier", "bold");
+          doc.setFontSize(7.6);
+          doc.setTextColor(...C.crimson);
+          doc.textWithLink(tsText, W - R - 16, y, { align: "right", url: yt });
+        }
+        if (pg) {
+          doc.setFont("helvetica", "bold");
+          doc.setFontSize(8.2);
+          doc.setTextColor(...C.muted);
+          doc.textWithLink(`p. ${pg}`, W - R, y, { align: "right", pageNumber: pg });
+        }
+        doc.setDrawColor(226, 232, 240);
+        doc.setLineWidth(0.15);
+        doc.line(L, y + 1.8, W - R, y + 1.8);
+        y += 6.2;
+      });
+    }
+
+    // ==================== MARKDOWN BODY ====================
+    doc.addPage();
+    y = 19;
+
+    const lines = String(analysis.markdown_notes || "").replace(/\r\n/g, "\n").split("\n");
+    let h2Counter = 0;
+    let inCode = false;
+    let codeLang = "";
+    let codeBuf = [];
+    let tableRows = [];
+    let quoteBuf = [];
+
+    const flushQuote = () => {
+      if (quoteBuf.length) {
+        drawQuoteBox(quoteBuf.join(" "));
+        quoteBuf = [];
+      }
+    };
+
+    const flushTable = () => {
+      if (!tableRows.length) return;
+      const parsed = tableRows
+        .filter((r) => !/^\s*\|?[\s:|-]+\|?\s*$/.test(r))
+        .map((r) => r.replace(/^\s*\|/, "").replace(/\|\s*$/, "").split("|").map((c) => cleanText(c)));
+      tableRows = [];
+      if (parsed.length >= 2 && typeof doc.autoTable === "function") {
+        ensureSpace(22);
+        doc.autoTable({
+          startY: y,
+          head: [parsed[0]],
+          body: parsed.slice(1),
+          margin: { left: L, right: R },
+          headStyles: { fillColor: C.indigo, textColor: C.white, fontSize: 8.0 },
+          bodyStyles: { fontSize: 7.9, textColor: C.text },
+          alternateRowStyles: { fillColor: C.zebra }
+        });
+        y = doc.lastAutoTable.finalY + 4.5;
+      }
+    };
+
+    const h2TsRe = /^##\s+(?:\[?(\d{1,2}:)?(\d{1,2}):(\d{2})(?:\s*[-–—]\s*(?:(\d{1,2}:)?(\d{1,2}):(\d{2})))?\]?\s*)?(.+?)\s*$/;
+
+    for (let i = 0; i < lines.length; i++) {
+      const raw = lines[i];
+      const trimmed = raw.trim();
+
+      // Fenced code blocks
+      if (trimmed.startsWith("```")) {
+        flushQuote();
+        flushTable();
+        if (!inCode) {
+          inCode = true;
+          codeLang = trimmed.slice(3).trim();
+          codeBuf = [];
+        } else {
+          drawCodeBox(codeLang, codeBuf);
+          inCode = false;
+          codeLang = "";
+          codeBuf = [];
+        }
+        continue;
+      }
+      if (inCode) {
+        codeBuf.push(raw);
+        continue;
+      }
+
+      // Markdown tables
+      if (trimmed.startsWith("|") && trimmed.endsWith("|") && trimmed.split("|").length >= 3) {
+        flushQuote();
+        tableRows.push(trimmed);
+        continue;
+      } else {
+        flushTable();
+      }
+
+      // Blockquotes
+      if (/^>\s?/.test(trimmed)) {
+        quoteBuf.push(trimmed.replace(/^>\s?/, ""));
+        continue;
+      } else {
+        flushQuote();
+      }
+
+      // Empty line
+      if (!trimmed) {
+        y += 2.0;
+        continue;
+      }
+
+      // Horizontal rule
+      if (/^---+$/.test(trimmed)) {
+        ensureSpace(6);
+        doc.setDrawColor(...C.border);
+        doc.setLineWidth(0.25);
+        doc.line(L, y, W - R, y);
+        y += 4.5;
+        continue;
+      }
+
+      // H1 heading
+      if (trimmed.startsWith("# ") && !trimmed.startsWith("## ")) {
+        ensureSpace(18);
+        y += 3;
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(13.5);
+        doc.setTextColor(...C.indigo);
+        const t = cleanText(trimmed.slice(2)).toUpperCase();
+        const tLines = doc.splitTextToSize(t, CW);
+        doc.text(tLines, L, y);
+        y += tLines.length * 5.6 + 1;
+        doc.setDrawColor(...C.indigo);
+        doc.setLineWidth(0.55);
+        doc.line(L, y, L + 44, y);
+        y += 5.5;
+        continue;
+      }
+
+      // H2 heading (with optional clickable YouTube timestamp pill!)
+      if (trimmed.startsWith("## ")) {
+        h2Counter++;
+        const m = trimmed.match(h2TsRe);
+        const hasStart = m && m[2] !== undefined && m[3] !== undefined;
+        const startSec = hasStart ? parseTs(`${m[1] || ""}${m[2]}:${m[3]}`) : 0;
+        const hasEnd = m && m[5] !== undefined && m[6] !== undefined;
+        const endSec = hasEnd ? parseTs(`${m[4] || ""}${m[5]}:${m[6]}`) : startSec + 60;
+        const title = cleanText(m ? m[7] : trimmed.slice(3)).replace(/^[-–—:|•\s]+/, "").trim();
+        const badge = hasStart ? (hasEnd ? `${fmtTs(startSec)} - ${fmtTs(endSec)}` : fmtTs(startSec)) : "";
+        const yt = hasStart ? ytTsUrl(meta.video_id, startSec) : "";
+
+        ensureSpace(20);
+        y += 2.5;
+        recordedPages[`h2_${h2Counter}`] = doc.getNumberOfPages();
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(11.0);
+        const titleMaxW = badge ? CW - 34 : CW - 8;
+        const tLines = doc.splitTextToSize(title, titleMaxW);
+        const boxH = Math.max(10.5, 4.5 + tLines.length * 4.8);
+
+        doc.setFillColor(...C.slateBg);
+        doc.rect(L, y - 4, CW, boxH, "F");
+        doc.setFillColor(...C.indigo);
+        doc.rect(L, y - 4, 2.0, boxH, "F");
+        doc.setTextColor(...C.slateDark);
+        doc.text(tLines, L + 4.8, y + 1.5);
+
+        if (badge) {
+          doc.setFont("courier", "bold");
+          doc.setFontSize(7.1);
+          const bw = Math.max(22, doc.getTextWidth(badge) + 4.5);
+          const bx = W - R - bw - 2.5;
+          doc.setFillColor(...C.crimson);
+          doc.rect(bx, y - 2.0, bw, 5.0, "F");
+          doc.setTextColor(...C.white);
+          doc.text(badge, bx + bw / 2, y + 1.5, { align: "center" });
+          doc.link(bx, y - 2.0, bw, 5.0, { url: yt });
+        }
+        y += boxH + 1.5;
+        continue;
+      }
+
+      // H3/H4 heading
+      if (/^#{3,4}\s+/.test(trimmed)) {
+        ensureSpace(10);
+        y += 1.5;
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(9.8);
+        doc.setTextColor(...C.indigoMid);
+        const tLines = doc.splitTextToSize(cleanText(trimmed.replace(/^#{3,4}\s+/, "")), CW);
+        doc.text(tLines, L, y);
+        y += tLines.length * 4.6 + 1.5;
+        continue;
+      }
+
+      // Bullet list item
+      if (/^[-*+]\s+/.test(trimmed)) {
+        const item = trimmed.replace(/^[-*+]\s+/, "");
+        ensureSpace(6);
+        doc.setFillColor(...C.indigoMid);
+        doc.rect(L + 1.8, y - 2.1, 1.4, 1.4, "F");
+        drawRichParagraph(item, L + 5.6, CW - 5.6, 8.9, 4.5);
+        y += 0.9;
+        continue;
+      }
+
+      // Numbered list item
+      const numMatch = trimmed.match(/^(\d+\.)\s+(.+)$/);
+      if (numMatch) {
+        ensureSpace(6);
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(8.8);
+        doc.setTextColor(...C.indigo);
+        doc.text(numMatch[1], L + 0.8, y);
+        drawRichParagraph(numMatch[2], L + 6.5, CW - 6.5, 8.9, 4.5);
+        y += 0.9;
+        continue;
+      }
+
+      // Normal paragraph
+      drawRichParagraph(trimmed, L, CW, 9.0, 4.65);
+      y += 1.2;
+    }
+
+    flushQuote();
+    flushTable();
+    if (inCode && codeBuf.length) drawCodeBox(codeLang, codeBuf);
+
+    // Optional transcript appendix
+    if (includeTranscript && segments?.length) {
+      doc.addPage();
+      y = 19;
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(13.5);
+      doc.setTextColor(...C.indigo);
+      doc.text("APPENDIX: FULL TIMESTAMPED TRANSCRIPT", L, y);
+      y += 8;
+      let bStart = -1;
+      let buf = [];
+      const flush = () => {
+        if (!buf.length) return;
+        const text = cleanText(buf.join(" "));
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(7.9);
+        const wLines = doc.splitTextToSize(text, CW - 21);
+        ensureSpace(Math.min(wLines.length * 3.8 + 2, 40));
+        doc.setFont("courier", "normal");
+        doc.setFontSize(7.1);
+        doc.setTextColor(...C.crimson);
+        doc.textWithLink(`[${fmtTs(bStart)}]`, L, y, { url: ytTsUrl(meta.video_id, bStart) });
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(7.9);
+        doc.setTextColor(...C.text);
+        doc.text(wLines, L + 21, y);
+        y += wLines.length * 3.8 + 1.4;
+        buf = [];
+      };
+      for (const seg of segments) {
+        if (!seg.text) continue;
+        if (bStart < 0) bStart = seg.start;
+        else if (seg.start - bStart >= 25 || buf.join(" ").length >= 240) {
+          flush();
+          bStart = seg.start;
+        }
+        buf.push(seg.text);
+      }
+      flush();
+    }
+
+    // Running headers & footers
+    const totalPages = doc.getNumberOfPages();
+    const shortHeader = cleanText(meta.title).slice(0, 76);
+    for (let p = 2; p <= totalPages; p++) {
+      doc.setPage(p);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(7.3);
+      doc.setTextColor(...C.muted);
+      doc.text(shortHeader, L, 9.8);
+      doc.setFont("helvetica", "normal");
+      doc.text("MINUTE-BY-MINUTE STUDY NOTES", W - R, 9.8, { align: "right" });
+      doc.setDrawColor(...C.border);
+      doc.setLineWidth(0.2);
+      doc.line(L, 12.0, W - R, 12.0);
+      doc.line(L, H - 12.5, W - R, H - 12.5);
+      doc.text(cleanText(meta.channel || "YouTube").slice(0, 50), L, H - 8.2);
+      doc.text(`Page ${p} of ${totalPages}`, W - R, H - 8.2, { align: "right" });
+    }
+
+    return { doc, recordedPages, totalPages };
+  }
+
   async function generateAndDownloadPDF({ meta, analysis, segments = [], includeTranscript = true, save = true }) {
     if (!root.jspdf || !root.jspdf.jsPDF) {
       throw new Error("PDF library (jsPDF) failed to load. Please check your internet connection and reload.");
@@ -666,9 +1228,10 @@
     const thumb = meta.video_id ? await fetchThumbnailDataUrl(meta.video_id) : null;
     const thumbDataUrl = thumb?.dataUrl || null;
 
+    const renderer = analysis && analysis.format === "markdown" ? buildMarkdownDoc : buildDoc;
     // Two-pass build for exact TOC page numbers
-    const pass1 = buildDoc({ meta, analysis, segments, includeTranscript, thumbDataUrl, tocPages: null });
-    const pass2 = buildDoc({ meta, analysis, segments, includeTranscript, thumbDataUrl, tocPages: pass1.recordedPages });
+    const pass1 = renderer({ meta, analysis, segments, includeTranscript, thumbDataUrl, tocPages: null });
+    const pass2 = renderer({ meta, analysis, segments, includeTranscript, thumbDataUrl, tocPages: pass1.recordedPages });
     const filename = safeFilename(meta.title, meta.video_id);
     if (save) {
       pass2.doc.save(filename);

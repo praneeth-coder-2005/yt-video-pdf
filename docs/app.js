@@ -394,8 +394,112 @@
     if (rc.style.display === "block") rc.scrollIntoView({ behavior: "smooth", block: "start" });
   });
 
+  function inlineMd(text) {
+    return escapeHtml(text)
+      .replace(/`([^`]+)`/g, "<code>$1</code>")
+      .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+      .replace(/\*(.+?)\*/g, "<em>$1</em>");
+  }
+
+  function renderMarkdownHtml(markdown, meta) {
+    const lines = String(markdown || "").replace(/\r\n/g, "\n").split("\n");
+    const fmtTs = window.YTAnalyzer.formatTimestamp;
+    const ytTsUrl = window.YTAnalyzer.timestampUrl;
+    const parseTs = window.YTAnalyzer.parseTimestampStr;
+    const h2TsRe = /^##\s+(?:\[?(\d{1,2}:)?(\d{1,2}):(\d{2})(?:\s*[-–—]\s*(?:(\d{1,2}:)?(\d{1,2}):(\d{2})))?\]?\s*)?(.+?)\s*$/;
+
+    const out = [];
+    let inCode = false;
+    let codeBuf = [];
+    let inList = false;
+    let tableRows = [];
+
+    const closeList = () => { if (inList) { out.push("</ul>"); inList = false; } };
+    const closeTable = () => {
+      if (!tableRows.length) return;
+      const parsed = tableRows
+        .filter((r) => !/^\s*\|?[\s:|-]+\|?\s*$/.test(r))
+        .map((r) => r.replace(/^\s*\|/, "").replace(/\|\s*$/, "").split("|").map((c) => c.trim()));
+      tableRows = [];
+      if (parsed.length >= 2) {
+        out.push(
+          `<div class="reader-table-wrap"><table class="reader-table"><thead><tr>` +
+          parsed[0].map((h) => `<th>${inlineMd(h)}</th>`).join("") +
+          `</tr></thead><tbody>` +
+          parsed.slice(1).map((r) => `<tr>${r.map((c) => `<td>${inlineMd(c)}</td>`).join("")}</tr>`).join("") +
+          `</tbody></table></div>`
+        );
+      }
+    };
+
+    for (const raw of lines) {
+      const t = raw.trim();
+      if (t.startsWith("```")) {
+        closeList(); closeTable();
+        if (!inCode) { inCode = true; codeBuf = []; }
+        else { out.push(`<pre class="reader-code">${escapeHtml(codeBuf.join("\n"))}</pre>`); inCode = false; }
+        continue;
+      }
+      if (inCode) { codeBuf.push(raw); continue; }
+
+      if (t.startsWith("|") && t.endsWith("|") && t.split("|").length >= 3) {
+        closeList();
+        tableRows.push(t);
+        continue;
+      }
+      closeTable();
+
+      if (!t) { closeList(); continue; }
+      if (/^---+$/.test(t)) { closeList(); out.push(`<hr style="border:0;border-top:1px solid var(--border);margin:14px 0;">`); continue; }
+
+      if (t.startsWith("# ") && !t.startsWith("## ")) {
+        closeList();
+        out.push(`<h2 style="color:var(--indigo);font-size:17px;margin:18px 0 8px;">${inlineMd(t.slice(2))}</h2>`);
+        continue;
+      }
+      if (t.startsWith("## ")) {
+        closeList();
+        const m = t.match(h2TsRe);
+        const hasStart = m && m[2] !== undefined && m[3] !== undefined;
+        const startSec = hasStart ? parseTs(`${m[1] || ""}${m[2]}:${m[3]}`) : 0;
+        const hasEnd = m && m[5] !== undefined && m[6] !== undefined;
+        const endSec = hasEnd ? parseTs(`${m[4] || ""}${m[5]}:${m[6]}`) : startSec + 60;
+        const title = (m ? m[7] : t.slice(3)).replace(/^[-–—:|•\s]+/, "").trim();
+        const badge = hasStart
+          ? `<a class="ts-badge" href="${ytTsUrl(meta.video_id, startSec)}" target="_blank" rel="noopener">${fmtTs(startSec)}${hasEnd ? " – " + fmtTs(endSec) : ""}</a>`
+          : "";
+        out.push(`<div class="reader-section" style="margin-bottom:8px;padding:10px 14px;"><div class="reader-head" style="margin:0;"><h3>${inlineMd(title)}</h3>${badge}</div></div>`);
+        continue;
+      }
+      if (/^#{3,4}\s+/.test(t)) {
+        closeList();
+        out.push(`<h4 style="color:var(--indigo-2);margin:10px 0 4px;">${inlineMd(t.replace(/^#{3,4}\s+/, ""))}</h4>`);
+        continue;
+      }
+      if (/^>\s?/.test(t)) {
+        closeList();
+        out.push(`<div class="reader-takeaway">${inlineMd(t.replace(/^>\s?/, ""))}</div>`);
+        continue;
+      }
+      if (/^[-*+]\s+/.test(t) || /^\d+\.\s+/.test(t)) {
+        if (!inList) { out.push(`<ul class="reader-ul">`); inList = true; }
+        out.push(`<li>${inlineMd(t.replace(/^(?:[-*+]|\d+\.)\s+/, ""))}</li>`);
+        continue;
+      }
+      closeList();
+      out.push(`<p class="reader-p">${inlineMd(t)}</p>`);
+    }
+    closeList(); closeTable();
+    if (inCode && codeBuf.length) out.push(`<pre class="reader-code">${escapeHtml(codeBuf.join("\n"))}</pre>`);
+    return out.join("");
+  }
+
   function renderReader(record) {
     const { meta, analysis } = record;
+    if (analysis.format === "markdown" && analysis.markdown_notes) {
+      $("readerContent").innerHTML = renderMarkdownHtml(analysis.markdown_notes, meta);
+      return;
+    }
     const fmtTs = window.YTAnalyzer.formatTimestamp;
     const ytTsUrl = window.YTAnalyzer.timestampUrl;
 

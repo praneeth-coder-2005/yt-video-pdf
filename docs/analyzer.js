@@ -438,11 +438,104 @@ Rules:
 - Never fabricate facts not present in the video.`;
   }
 
+  function minuteByMinutePrompt(meta, language, detailLevel) {
+    const styleNote =
+      detailLevel === "concise"
+        ? "Cover EVERY topic and timestamp cleanly and clearly, keeping explanations crisp and focused."
+        : detailLevel === "balanced"
+          ? "Cover EVERY section and important minute clearly with strong explanations, examples, formulas/code, and takeaways."
+          : "DO NOT summarize briefly! Write EXHAUSTIVE, crystal-clear, easy-to-understand tutor-style lecture notes covering EVERY SINGLE MINUTE of the video from 00:00 to the very end. A student reading ONLY this PDF must understand EVERY concept, definition, step, analogy, example, number, formula, command, code line, and slide shown in the video without needing to re-watch it.";
+
+    return `Write ALL notes in ${language} using clean, well-structured Markdown (NOT JSON).
+
+${styleNote}
+
+Video Title: ${meta.title}
+Channel: ${meta.channel}
+URL: ${meta.url}
+
+Use this exact Markdown structure:
+
+# Executive Summary
+Write a clear overview explaining what the whole video teaches and why it matters.
+
+# Key Highlights
+- 6 to 12 most important insights across the entire video.
+
+# Minute-by-Minute Complete Study Notes
+Go strictly chronologically from the start to the very end of the video. Create a \`##\` heading for EVERY minute (or cohesive ~1-minute segment for very long videos) using this exact timestamp format:
+
+## [00:00 - 01:00] Clear Topic Title for This Minute
+Explain clearly in simple, natural language EVERYTHING the speaker teaches and shows on screen during this minute. Use multiple short paragraphs so it is effortless to study and understand.
+- Break down key concepts, definitions, rules, or steps as bullet points.
+- Include exact numbers, names, formulas, or slide text shown on screen.
+- Put any code, CLI commands, or equations inside fenced \`\`\` code blocks.
+- Put comparisons or structured facts inside Markdown tables (\`| Col 1 | Col 2 |\`).
+> **Example / Key Takeaway:** Highlight any concrete example, analogy, or bottom-line point from this minute.
+
+## [01:00 - 02:00] Next Topic Title
+...continue chronologically covering EVERY minute until the very end of the video. NEVER skip the middle or conclusion, and NEVER group 10 minutes into one short paragraph!
+
+# Glossary & Key Terms
+- **Term** [MM:SS]: Clear definition as explained in the video.
+
+# Quick Revision Cheat Sheet
+- Scannable high-signal bullets summarizing all key formulas, rules, steps, and takeaways.
+
+# Self-Check Review Questions & Answers
+- **Q1.** Question covering an important concept?
+  > **Answer:** Clear, complete answer.
+
+Formatting rules:
+- Use standard Markdown only (headings #, ##, ###, **bold**, *italic*, bullets -, numbered lists 1., blockquotes >, fenced code blocks \`\`\`, and pipe tables).
+- Never wrap the whole response in a code fence or JSON.
+- Never fabricate facts not present in the video.`;
+  }
+
+  function parseMarkdownOutline(markdown) {
+    const text = String(markdown || "");
+    const lines = text.split(/\r?\n/);
+    const topics = [];
+    let maxEnd = 0;
+    const h2Re = /^##\s+(?:\[?(\d{1,2}:)?(\d{1,2}):(\d{2})(?:\s*[-–—]\s*(?:(\d{1,2}:)?(\d{1,2}):(\d{2})))?\]?\s*)?(.+?)\s*$/;
+    for (const line of lines) {
+      if (!line.startsWith("## ")) continue;
+      const m = line.match(h2Re);
+      if (!m) continue;
+      const hasStart = m[2] !== undefined && m[3] !== undefined;
+      const startSec = hasStart ? parseTimestampStr(`${m[1] || ""}${m[2]}:${m[3]}`) : 0;
+      const hasEnd = m[5] !== undefined && m[6] !== undefined;
+      const endSec = hasEnd ? parseTimestampStr(`${m[4] || ""}${m[5]}:${m[6]}`) : startSec + 60;
+      if (endSec > maxEnd) maxEnd = endSec;
+      const title = String(m[7] || "").replace(/^[-–—:|•\s]+/, "").trim();
+      if (!title) continue;
+      topics.push({
+        number: topics.length + 1,
+        title,
+        start_time: startSec,
+        end_time: Math.max(startSec, endSec),
+        summary: "",
+        detailed_explanation: "",
+        key_points: [],
+        subtopics: [],
+        examples: [],
+        code_or_formulas: [],
+        tables: [],
+        takeaway: ""
+      });
+    }
+    return { topics, duration: maxEnd };
+  }
+
   function sleep(ms) {
     return new Promise((resolve) => setTimeout(resolve, ms));
   }
 
-  async function callGemini({ apiKey, model, prompt, youtubeUrl, videoFps = 0.2, maxTokens = 32768, onProgress }, _retried = false, _transientAttempt = 0) {
+  async function callGemini(
+    { apiKey, model, prompt, youtubeUrl, videoFps = 0.2, maxTokens = 32768, responseMimeType = "text/plain", onProgress },
+    _retried = false,
+    _transientAttempt = 0
+  ) {
     const modelName = String(model || "gemini-3.5-flash-lite").trim().replace(/^models\//, "");
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent`;
     const parts = [];
@@ -455,6 +548,14 @@ Rules:
     }
     parts.push({ text: prompt });
 
+    const generationConfig = {
+      temperature: 0.25,
+      maxOutputTokens: maxTokens
+    };
+    if (responseMimeType && responseMimeType !== "text/plain") {
+      generationConfig.responseMimeType = responseMimeType;
+    }
+
     const res = await fetch(endpoint, {
       method: "POST",
       headers: {
@@ -463,11 +564,7 @@ Rules:
       },
       body: JSON.stringify({
         contents: [{ role: "user", parts }],
-        generationConfig: {
-          temperature: 0.15,
-          maxOutputTokens: maxTokens,
-          responseMimeType: "application/json"
-        }
+        generationConfig
       })
     });
 
@@ -476,30 +573,28 @@ Rules:
       if (res.status === 404 && !_retried) {
         const match = errText.match(/use\s+(models\/[A-Za-z0-9._-]+)/i);
         if (match && match[1]) {
-          return callGemini({ apiKey, model: match[1], prompt, youtubeUrl, videoFps, maxTokens, onProgress }, true, _transientAttempt);
+          return callGemini({ apiKey, model: match[1], prompt, youtubeUrl, videoFps, maxTokens, responseMimeType, onProgress }, true, _transientAttempt);
         }
       }
-      // Fallback if model rejects video_metadata
       if (res.status === 400 && videoFps && /video_metadata|fps/i.test(errText) && !_retried) {
-        return callGemini({ apiKey, model, prompt, youtubeUrl, videoFps: 0, maxTokens, onProgress }, true, _transientAttempt);
+        return callGemini({ apiKey, model, prompt, youtubeUrl, videoFps: 0, maxTokens, responseMimeType, onProgress }, true, _transientAttempt);
       }
       if (res.status === 400 && maxTokens > 16384 && /maxOutputTokens|token/i.test(errText) && !_retried) {
-        return callGemini({ apiKey, model, prompt, youtubeUrl, videoFps, maxTokens: 16384, onProgress }, true, _transientAttempt);
+        return callGemini({ apiKey, model, prompt, youtubeUrl, videoFps, maxTokens: 16384, responseMimeType, onProgress }, true, _transientAttempt);
       }
-      // Auto-retry temporary Google-side 5xx / 503 demand spikes
       if ([500, 502, 503, 504].includes(res.status) && _transientAttempt < 2) {
         const waitSec = _transientAttempt === 0 ? 5 : 12;
         if (typeof onProgress === "function") {
           onProgress(`Gemini server busy (HTTP ${res.status}). Auto-retrying in ${waitSec}s (attempt ${_transientAttempt + 2}/3)...`, 38 + _transientAttempt * 8);
         }
         await sleep(waitSec * 1000);
-        return callGemini({ apiKey, model, prompt, youtubeUrl, videoFps, maxTokens, onProgress }, _retried, _transientAttempt + 1);
+        return callGemini({ apiKey, model, prompt, youtubeUrl, videoFps, maxTokens, responseMimeType, onProgress }, _retried, _transientAttempt + 1);
       }
       if (res.status === 503) {
         throw new Error(
           `Gemini's servers (${modelName}) are temporarily overloaded (HTTP 503). ` +
           `This is a short Google-side traffic spike — please tap Analyze again in 30–60 seconds, ` +
-          `or try another model in Settings (e.g. gemini-2.5-flash-lite or gemini-3.5-flash).`
+          `or try another model in Settings (e.g. gemini-3.5-flash).`
         );
       }
       if (res.status === 429) {
@@ -520,22 +615,50 @@ Rules:
     }
     const text = (candidates[0].content?.parts || []).map((p) => p.text || "").join("");
     if (!text.trim()) throw new Error("Gemini returned an empty response.");
-    return text;
+    return text.trim();
+  }
+
+  function buildMarkdownAnalysis(rawMarkdown, meta, mode, modelUsed, language, warnings = []) {
+    let clean = String(rawMarkdown || "").trim();
+    // Strip accidental outer ```markdown fence
+    if (/^```(?:markdown|md)?\s*\n/i.test(clean) && /\n```\s*$/.test(clean)) {
+      clean = clean.replace(/^```(?:markdown|md)?\s*\n/i, "").replace(/\n```\s*$/, "").trim();
+    }
+    const outline = parseMarkdownOutline(clean);
+    const words = clean.split(/\s+/).filter(Boolean).length;
+    const summaryMatch = clean.match(/#\s*Executive Summary\s*\n+([\s\S]*?)(?:\n#|\n##|$)/i);
+    const overview = summaryMatch ? summaryMatch[1].trim().slice(0, 600) : "";
+
+    return {
+      format: "markdown",
+      markdown_notes: clean,
+      word_count: words,
+      analysis_mode: mode,
+      model_used: modelUsed,
+      language,
+      duration: Math.max(Number(meta.duration) || 0, outline.duration),
+      overview,
+      key_highlights: [],
+      audience_and_prerequisites: "",
+      topics: outline.topics,
+      glossary: [],
+      action_items: [],
+      cheat_sheet: [],
+      review_questions: [],
+      warnings
+    };
   }
 
   async function analyzeWithGeminiVideo({ meta, apiKey, model, language, detailLevel, videoFps = 0.2, onProgress }) {
     if (!apiKey) throw new Error("Please add your Gemini API key in Settings first.");
     const activeModel = String(model || "gemini-3.5-flash-lite").trim();
     const fps = Number(videoFps) > 0 ? Number(videoFps) : 0.2;
-    onProgress(`Sending YouTube video to Gemini (${activeModel} · ${fps} fps token-saver)...`, 35);
-    const jsonRules =
-      `\n\nSTRICT JSON RULE: Escape every double quote inside string values as \\", ` +
-      `use \\n for newlines inside strings, and NEVER leave trailing commas before } or ].`;
+    onProgress(`Writing minute-by-minute notes via Gemini (${activeModel} · ${fps} fps)...`, 35);
+
     const prompt =
       `Watch and listen to this ENTIRE YouTube video carefully from 00:00 to the very end, ` +
-      `including slides, diagrams, whiteboard notes, on-screen text, code, demos, and narration.\n\n` +
-      `Video Title: ${meta.title}\nChannel: ${meta.channel}\nURL: ${meta.url}\n\n` +
-      schemaPrompt(language, detailLevel) + jsonRules;
+      `including every slide, diagram, whiteboard note, on-screen text, code, demo, and spoken explanation.\n\n` +
+      minuteByMinutePrompt(meta, language, detailLevel);
 
     const rawText = await callGemini({
       apiKey,
@@ -543,11 +666,11 @@ Rules:
       prompt,
       youtubeUrl: meta.url,
       videoFps: fps,
+      responseMimeType: "text/plain",
       onProgress
     });
-    onProgress("Structuring complete topic breakdown...", 78);
-    const parsed = extractJsonObject(rawText);
-    return normalizeAnalysis(parsed, meta, "gemini-video", activeModel, language, []);
+    onProgress("Formatting complete minute-by-minute study guide...", 78);
+    return buildMarkdownAnalysis(rawText, meta, "gemini-video", activeModel, language);
   }
 
   function chunkSegments(segments, maxChars = 22000) {
@@ -571,65 +694,53 @@ Rules:
   async function analyzeWithGeminiTranscript({ meta, segments, apiKey, model, language, detailLevel, onProgress }) {
     if (!apiKey) throw new Error("Please add your Gemini API key in Settings first.");
     if (!segments.length) throw new Error("No transcript text provided. Paste captions or switch to Gemini Direct Video mode.");
-
+    const activeModel = String(model || "gemini-3.5-flash-lite").trim();
     const totalChars = segments.reduce((a, s) => a + s.text.length + 12, 0);
+
     if (totalChars <= 30000) {
-      onProgress("Analyzing complete transcript with Gemini...", 42);
+      onProgress(`Writing minute-by-minute notes from transcript (${activeModel})...`, 40);
       const prompt =
-        `Analyze the ENTIRE YouTube video transcript below from start to finish.\n\n` +
-        `Video Title: ${meta.title}\nChannel: ${meta.channel}\nURL: ${meta.url}\n\n` +
-        `Transcript:\n${formatTranscriptBlock(segments)}\n\n` +
-        schemaPrompt(language, detailLevel);
-      const rawText = await callGemini({ apiKey, model, prompt });
-      onProgress("Structuring study guide...", 78);
-      return normalizeAnalysis(extractJsonObject(rawText), meta, "gemini-transcript", model, language, []);
+        minuteByMinutePrompt(meta, language, detailLevel) +
+        `\n\nFull Timestamped Transcript:\n${formatTranscriptBlock(segments)}`;
+      const rawText = await callGemini({
+        apiKey,
+        model: activeModel,
+        prompt,
+        responseMimeType: "text/plain",
+        onProgress
+      });
+      onProgress("Formatting study guide...", 78);
+      return buildMarkdownAnalysis(rawText, meta, "gemini-transcript", activeModel, language);
     }
 
     const chunks = chunkSegments(segments, 22000);
-    const allTopics = [];
-    const allGlossary = [];
-    const summaries = [];
-    const depth = DETAIL_INSTRUCTIONS[detailLevel] || DETAIL_INSTRUCTIONS.exhaustive;
-
+    const mdParts = [];
     for (let i = 0; i < chunks.length; i++) {
       const segs = chunks[i];
       const startTs = formatTimestamp(segs[0].start);
       const endTs = formatTimestamp(segs[segs.length - 1].start + segs[segs.length - 1].duration);
-      onProgress(`Analyzing part ${i + 1}/${chunks.length} (${startTs} - ${endTs})...`, 28 + Math.round((i / chunks.length) * 42));
+      onProgress(`Writing detailed notes for part ${i + 1}/${chunks.length} (${startTs} - ${endTs})...`, 28 + Math.round((i / chunks.length) * 44));
       const prompt =
-        `PART ${i + 1} of ${chunks.length} of "${meta.title}" by ${meta.channel} (${startTs} to ${endTs}).\n` +
-        `Write ALL output in ${language}.\n${depth}\n\n` +
-        `Return strictly valid JSON: {"part_summary":"...","topics":[{"title":"...","start_time":0,"end_time":300,"summary":"...","detailed_explanation":"...","key_points":["..."],"subtopics":[],"examples":[],"code_or_formulas":[],"tables":[],"takeaway":"..."}],"glossary":[{"term":"...","definition":"...","timestamp":0}]}\n\n` +
-        `Transcript:\n${formatTranscriptBlock(segs)}`;
-      const parsed = extractJsonObject(await callGemini({ apiKey, model, prompt }));
-      summaries.push(`Part ${i + 1} (${startTs}-${endTs}): ${parsed.part_summary || ""}`);
-      if (Array.isArray(parsed.topics)) allTopics.push(...parsed.topics);
-      if (Array.isArray(parsed.glossary)) allGlossary.push(...parsed.glossary);
+        `You are writing PART ${i + 1} of ${chunks.length} of complete minute-by-minute study notes for "${meta.title}" by ${meta.channel} (${startTs} to ${endTs}).\n` +
+        `Write in ${language} using clean Markdown (NOT JSON). DO NOT summarize briefly — explain EVERY SINGLE MINUTE clearly like a great tutor!\n` +
+        `Use \`## [MM:SS - MM:SS] Topic Title\` for each minute, with clear paragraphs, bullets, examples, formulas/code blocks, tables, and \`> **Takeaway:** ...\`.\n\n` +
+        `Transcript segment:\n${formatTranscriptBlock(segs)}`;
+      const partText = await callGemini({
+        apiKey,
+        model: activeModel,
+        prompt,
+        responseMimeType: "text/plain",
+        onProgress
+      });
+      mdParts.push(partText.trim());
     }
 
-    onProgress("Synthesizing master overview & cheat sheet...", 76);
-    const synthPrompt =
-      `Synthesize the ENTIRE YouTube video "${meta.title}" by ${meta.channel} in ${language}.\n` +
-      `Return strictly valid JSON: {"overview":"...","key_highlights":["..."],"audience_and_prerequisites":"...","action_items":["..."],"cheat_sheet":["..."],"review_questions":[{"question":"...","answer":"..."}]}\n\n` +
-      `Part summaries:\n${summaries.join("\n")}\n\nTopics:\n${allTopics.map((t) => "- " + t.title).join("\n")}`;
-    const synth = extractJsonObject(await callGemini({ apiKey, model, prompt: synthPrompt }));
-
-    const seen = new Set();
-    const dedupGlossary = allGlossary.filter((g) => {
-      const k = String(g.term || "").trim().toLowerCase();
-      if (!k || seen.has(k)) return false;
-      seen.add(k);
-      return true;
-    }).slice(0, 40);
-
-    return normalizeAnalysis(
-      { ...synth, topics: allTopics, glossary: dedupGlossary },
-      meta,
-      "gemini-transcript",
-      model,
-      language,
-      []
-    );
+    onProgress("Combining all minute-by-minute parts into master study guide...", 78);
+    const combined =
+      `# Executive Summary\nComplete minute-by-minute study notes for **${meta.title}** by ${meta.channel}, covering all ${chunks.length} parts from start to finish.\n\n` +
+      `# Minute-by-Minute Complete Study Notes\n\n` +
+      mdParts.join("\n\n---\n\n");
+    return buildMarkdownAnalysis(combined, meta, "gemini-transcript", activeModel, language);
   }
 
   // -------------------- Offline Browser TF-IDF Analyzer --------------------
@@ -817,6 +928,18 @@ Rules:
 
   function toMarkdown(record) {
     const { meta, analysis } = record;
+    if (analysis.format === "markdown" && analysis.markdown_notes) {
+      return [
+        `# ${meta.title}`,
+        ``,
+        `- **Channel:** ${meta.channel}`,
+        `- **URL:** ${meta.url}`,
+        `- **Duration:** ${formatTimestamp(analysis.duration || meta.duration)}`,
+        `- **Mode:** ${analysis.analysis_mode} (${analysis.model_used})`,
+        ``,
+        analysis.markdown_notes
+      ].join("\n");
+    }
     const lines = [
       `# ${meta.title}`,
       ``,
@@ -868,6 +991,7 @@ Rules:
     parseTimestampStr,
     parseTranscript,
     formatTranscriptBlock,
+    parseMarkdownOutline,
     extractJsonObject,
     normalizeAnalysis,
     analyzeWithGeminiVideo,
