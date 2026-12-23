@@ -8,6 +8,7 @@
 
   let currentMeta = null;
   let currentRecord = null;
+  let currentVisuals = null;
   let previewTimer = null;
   let lastPreviewUrl = "";
 
@@ -18,6 +19,7 @@
     detailLevel: "exhaustive",
     videoFps: "0.2",
     language: "English",
+    includeVisuals: true,
     includeTranscript: true
   };
 
@@ -77,6 +79,7 @@
     $("detailSelect").value = s.detailLevel;
     $("fpsSelect").value = String(s.videoFps || "0.2");
     $("langInput").value = s.language;
+    $("includeVisuals").checked = s.includeVisuals !== false;
     $("includeTranscript").checked = !!s.includeTranscript;
     $("geminiKey").value = s.geminiKey || "";
     $("geminiModel").value = s.geminiModel || "gemini-3.5-flash-lite";
@@ -127,6 +130,7 @@
       detailLevel: $("detailSelect").value,
       videoFps: $("fpsSelect").value,
       language: $("langInput").value.trim() || "English",
+      includeVisuals: $("includeVisuals").checked,
       includeTranscript: $("includeTranscript").checked,
       geminiKey: $("geminiKey").value.trim(),
       geminiModel: $("geminiModel").value.trim() || "gemini-3.5-flash-lite"
@@ -254,10 +258,11 @@
     const detailLevel = $("detailSelect").value;
     const videoFps = Number($("fpsSelect").value) || 0.2;
     const language = $("langInput").value.trim() || "English";
+    const includeVisuals = $("includeVisuals").checked;
     const includeTranscript = $("includeTranscript").checked;
     const rawTranscript = $("transcriptInput").value.trim();
 
-    saveSettings({ ...s, mode, detailLevel, videoFps: String(videoFps), language, includeTranscript });
+    saveSettings({ ...s, mode, detailLevel, videoFps: String(videoFps), language, includeVisuals, includeTranscript });
 
     $("analyzeBtn").disabled = true;
     $("analyzeBtn").textContent = "Analyzing Video...";
@@ -265,6 +270,7 @@
     $("readerCard").style.display = "none";
     $("progressCard").style.display = "block";
     $("logBox").textContent = "";
+    currentVisuals = null;
     logProgress("Validating YouTube URL & fetching video metadata...", 10);
 
     const started = performance.now();
@@ -289,6 +295,7 @@
           language,
           detailLevel,
           videoFps,
+          includeVisuals,
           onProgress: logProgress
         });
       } else if (mode === "gemini-transcript") {
@@ -299,6 +306,7 @@
           model: s.geminiModel,
           language,
           detailLevel,
+          includeVisuals,
           onProgress: logProgress
         });
       } else {
@@ -311,12 +319,21 @@
         });
       }
 
-      logProgress(`Analyzed ${analysis.topics.length} topics. Building PDF...`, 86);
+      let visualAssets = null;
+      if (includeVisuals && analysis.format === "markdown" && analysis.markdown_notes && window.YTPdf.resolveVisuals) {
+        visualAssets = await window.YTPdf.resolveVisuals(analysis.markdown_notes, logProgress);
+        currentVisuals = visualAssets;
+        logProgress(`Embedded ${visualAssets.wikiCount || 0} picture(s) & ${visualAssets.diagramCount || 0} diagram(s).`, 88);
+      }
+
+      logProgress(`Analyzed ${analysis.topics.length} sections. Building PDF...`, 90);
       const pdfRes = await window.YTPdf.generateAndDownloadPDF({
         meta,
         analysis,
         segments,
         includeTranscript,
+        visualAssets,
+        onProgress: logProgress,
         save: true
       });
 
@@ -328,10 +345,13 @@
         segments: includeTranscript ? segments.slice(0, 1500) : [],
         filename: pdfRes.filename,
         pages: pdfRes.pages,
+        wikiCount: visualAssets?.wikiCount || 0,
+        diagramCount: visualAssets?.diagramCount || 0,
         elapsed,
         createdAt: new Date().toLocaleString()
       };
       currentRecord = record;
+      if (visualAssets) visualAssets._recordId = record.id;
 
       const lib = loadLibrary().filter((item) => item.id !== record.id);
       lib.unshift(record);
@@ -352,9 +372,13 @@
     currentRecord = record;
     $("resultTitle").textContent = record.meta.title;
     $("resultChannel").textContent = `${record.meta.channel} · ${window.YTAnalyzer.formatTimestamp(record.analysis.duration || 0)}`;
+    const picChip = record.wikiCount ? `<span class="chip">${record.wikiCount} Pictures</span>` : "";
+    const diagChip = record.diagramCount ? `<span class="chip">${record.diagramCount} Diagrams</span>` : "";
     $("resultStats").innerHTML = `
-      <span class="chip">${record.analysis.topics.length} Topics</span>
+      <span class="chip">${record.analysis.topics.length} Sections</span>
       <span class="chip">${record.pages || "?"} Pages</span>
+      ${picChip}
+      ${diagChip}
       <span class="chip">${escapeHtml(record.analysis.analysis_mode)}</span>
       <span class="chip">${record.elapsed || "-"}s</span>
     `;
@@ -368,11 +392,13 @@
 
   $("redownloadPdfBtn").addEventListener("click", async () => {
     if (!currentRecord) return;
+    const reuse = currentVisuals && currentVisuals._recordId === currentRecord.id ? currentVisuals : null;
     await window.YTPdf.generateAndDownloadPDF({
       meta: currentRecord.meta,
       analysis: currentRecord.analysis,
       segments: currentRecord.segments || [],
       includeTranscript: $("includeTranscript").checked,
+      visualAssets: reuse,
       save: true
     });
   });
@@ -436,11 +462,45 @@
       const t = raw.trim();
       if (t.startsWith("```")) {
         closeList(); closeTable();
-        if (!inCode) { inCode = true; codeBuf = []; }
-        else { out.push(`<pre class="reader-code">${escapeHtml(codeBuf.join("\n"))}</pre>`); inCode = false; }
+        if (!inCode) {
+          inCode = true;
+          codeBuf = [];
+          renderMarkdownHtml._lang = t.slice(3).trim().toLowerCase();
+        } else {
+          if (renderMarkdownHtml._lang === "mermaid") {
+            const key = codeBuf.join("\n").trim();
+            const diag = currentVisuals?.mermaidMap?.get(key);
+            if (diag) {
+              out.push(`<figure class="reader-figure"><img src="${diag.dataUrl}" alt="Concept diagram" /><figcaption>Concept Diagram</figcaption></figure>`);
+            } else {
+              out.push(`<pre class="reader-code">${escapeHtml(key)}</pre>`);
+            }
+          } else {
+            out.push(`<pre class="reader-code">${escapeHtml(codeBuf.join("\n"))}</pre>`);
+          }
+          inCode = false;
+          renderMarkdownHtml._lang = "";
+        }
         continue;
       }
       if (inCode) { codeBuf.push(raw); continue; }
+
+      const imgMatch = t.match(/^!\[([^\]]*)\]\(wiki:([^)]+)\)\s*$/i);
+      if (imgMatch) {
+        closeList(); closeTable();
+        const cap = imgMatch[1].trim();
+        const topic = imgMatch[2].trim();
+        const asset = currentVisuals?.wikiMap?.get(topic.toLowerCase());
+        if (asset) {
+          out.push(
+            `<figure class="reader-figure">` +
+            `<img src="${asset.dataUrl}" alt="${escapeHtml(cap || asset.title)}" />` +
+            `<figcaption>${escapeHtml(cap || asset.title)} · <a href="${escapeHtml(asset.pageUrl || "#")}" target="_blank" rel="noopener">Wikipedia</a></figcaption>` +
+            `</figure>`
+          );
+        }
+        continue;
+      }
 
       if (t.startsWith("|") && t.endsWith("|") && t.split("|").length >= 3) {
         closeList();
@@ -478,7 +538,14 @@
       }
       if (/^>\s?/.test(t)) {
         closeList();
-        out.push(`<div class="reader-takeaway">${inlineMd(t.replace(/^>\s?/, ""))}</div>`);
+        const qText = t.replace(/^>\s?/, "");
+        const plain = qText.replace(/\*/g, "");
+        let cls = "takeaway";
+        if (/^\s*(?:MUST REMEMBER|REMEMBER THIS|IMPORTANT FACT)/i.test(plain)) cls = "must-remember";
+        else if (/^\s*(?:MEMORY TRICK|MNEMONIC|ANALOGY|QUICK TRICK)/i.test(plain)) cls = "memory-trick";
+        else if (/^\s*(?:WATCH OUT|COMMON MISTAKE|WARNING|EXAM TRAP|TRAP)/i.test(plain)) cls = "watch-out";
+        else if (/^\s*(?:EXAMPLE|ILLUSTRATION|CASE STUDY)/i.test(plain)) cls = "example";
+        out.push(`<div class="reader-callout ${cls}">${inlineMd(qText)}</div>`);
         continue;
       }
       if (/^[-*+]\s+/.test(t) || /^\d+\.\s+/.test(t)) {

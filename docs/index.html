@@ -5,9 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
   <title>YT → PDF Studio</title>
   <meta name="description" content="Analyze an entire YouTube video and export every topic clearly into a formatted PDF study guide — runs directly in your browser on GitHub Pages." />
-  <link rel="stylesheet" href="./styles.css?v=20261222b" />
+  <link rel="stylesheet" href="./styles.css?v=20261223b" />
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script>
 </head>
 <body>
   <header class="topbar">
@@ -108,6 +109,10 @@
 
         <div class="toggles">
           <label class="toggle-item">
+            <span>Include diagrams, reference pictures &amp; Must-Remember boxes</span>
+            <input type="checkbox" id="includeVisuals" checked />
+          </label>
+          <label class="toggle-item">
             <span>Include full timestamped transcript appendix (when provided)</span>
             <input type="checkbox" id="includeTranscript" checked />
           </label>
@@ -203,12 +208,12 @@
     </section>
 
     <footer class="site-footer">
-      100% Client-Side on GitHub Pages · v6 (minute-by-minute notes) · Keys stay in your browser
+      100% Client-Side on GitHub Pages · v7 (pictures + diagrams + memory cards) · Keys stay in your browser
     </footer>
   </main>
 
-  <script src="./analyzer.js?v=20261223a"></script>
-  <script src="./pdf.js?v=20261223a"></script>
-  <script src="./app.js?v=20261223a"></script>
+  <script src="./analyzer.js?v=20261223b"></script>
+  <script src="./pdf.js?v=20261223b"></script>
+  <script src="./app.js?v=20261223b"></script>
 </body>
 </html>

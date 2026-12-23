@@ -438,7 +438,7 @@ Rules:
 - Never fabricate facts not present in the video.`;
   }
 
-  function minuteByMinutePrompt(meta, language, detailLevel) {
+  function minuteByMinutePrompt(meta, language, detailLevel, includeVisuals = true) {
     const styleNote =
       detailLevel === "concise"
         ? "Cover EVERY topic and timestamp cleanly and clearly, keeping explanations crisp and focused."
@@ -446,18 +446,42 @@ Rules:
           ? "Cover EVERY section and important minute clearly with strong explanations, examples, formulas/code, and takeaways."
           : "DO NOT summarize briefly! Write EXHAUSTIVE, crystal-clear, easy-to-understand tutor-style lecture notes covering EVERY SINGLE MINUTE of the video from 00:00 to the very end. A student reading ONLY this PDF must understand EVERY concept, definition, step, analogy, example, number, formula, command, code line, and slide shown in the video without needing to re-watch it.";
 
+    const visualInstructions = includeVisuals
+      ? `\n\nVISUALS & MEMORY AIDS (VERY IMPORTANT — INCLUDE THESE THROUGHOUT THE NOTES!):
+1. **Relevant Reference Pictures:** Whenever a concrete real-world concept, scientific process, anatomy, architecture, historical figure, map, hardware component, algorithm, or famous diagram is discussed, insert a picture tag on its own line using the EXACT Wikipedia article name:
+   \`![Short clear caption describing what to notice](wiki:Exact Wikipedia Topic Name)\`
+   Examples:
+   - \`![Structure of a biological neuron](wiki:Neuron)\`
+   - \`![Overview of photosynthesis](wiki:Photosynthesis)\`
+   - \`![Layers of a neural network](wiki:Neural network (machine learning))\`
+   Include **3 to 8** genuinely relevant, accurate pictures across the whole video (never invent fake URLs, only use \`wiki:...\`).
+2. **Custom Concept Diagrams / Flowcharts (Mermaid):** Include **2 to 5** clean \`\`\`mermaid diagrams explaining processes, step-by-step workflows, timelines, architectures, or comparisons from the video!
+   - Use ONLY \`flowchart TD\`, \`flowchart LR\`, or \`sequenceDiagram\`.
+   - Always quote node labels containing parentheses, brackets, or punctuation, e.g.: \`A["Step 1: Input (Pixels)"] --> B["Step 2: Hidden Layer"]\`
+   - Keep node labels short and easy to read (max ~6 words per node, no HTML tags).
+3. **Color-Coded Memory Boxes:** Inside important minutes, add vivid, unmistakable memory cues using these EXACT bold prefixes inside blockquotes:
+   - \`> **MUST REMEMBER:** ...\` (critical facts, rules, numbers, formulas, definitions you must NOT forget!)
+   - \`> **MEMORY TRICK:** ...\` (simple analogy, mnemonic, shortcut, or mental image so it sticks immediately!)
+   - \`> **WATCH OUT:** ...\` (common mistake, exam trap, confusion, or exception!)
+   - \`> **EXAMPLE:** ...\` (concrete worked example or real-life case!)
+   - \`> **KEY TAKEAWAY:** ...\` (crisp 1-line bottom-line summary!)`
+      : "";
+
     return `Write ALL notes in ${language} using clean, well-structured Markdown (NOT JSON).
 
 ${styleNote}
 
 Video Title: ${meta.title}
 Channel: ${meta.channel}
-URL: ${meta.url}
+URL: ${meta.url}${visualInstructions}
 
 Use this exact Markdown structure:
 
 # Executive Summary
 Write a clear overview explaining what the whole video teaches and why it matters.
+
+# Big Picture Visual Flow
+(Include a concise \`\`\`mermaid flowchart LR diagram summarizing the entire video's journey from start to finish!)
 
 # Key Highlights
 - 6 to 12 most important insights across the entire video.
@@ -469,25 +493,29 @@ Go strictly chronologically from the start to the very end of the video. Create 
 Explain clearly in simple, natural language EVERYTHING the speaker teaches and shows on screen during this minute. Use multiple short paragraphs so it is effortless to study and understand.
 - Break down key concepts, definitions, rules, or steps as bullet points.
 - Include exact numbers, names, formulas, or slide text shown on screen.
+- Insert relevant \`![Caption](wiki:Topic)\` pictures and \`\`\`mermaid diagrams wherever visuals help!
 - Put any code, CLI commands, or equations inside fenced \`\`\` code blocks.
 - Put comparisons or structured facts inside Markdown tables (\`| Col 1 | Col 2 |\`).
-> **Example / Key Takeaway:** Highlight any concrete example, analogy, or bottom-line point from this minute.
+> **MUST REMEMBER:** Highlight the exact critical fact/rule/formula from this minute.
+> **MEMORY TRICK:** Give a quick analogy, mnemonic, or easy mental hook whenever helpful.
+> **WATCH OUT:** Note any common mistake or trap (only when relevant).
+> **KEY TAKEAWAY:** Crisp bottom-line point from this minute.
 
 ## [01:00 - 02:00] Next Topic Title
 ...continue chronologically covering EVERY minute until the very end of the video. NEVER skip the middle or conclusion, and NEVER group 10 minutes into one short paragraph!
 
+# Must-Remember Summary Sheet
+Gather EVERY critical rule, formula, date, number, definition, mistake to avoid, and memory trick from the whole video into one ultra-clear revision page!
+
 # Glossary & Key Terms
 - **Term** [MM:SS]: Clear definition as explained in the video.
 
-# Quick Revision Cheat Sheet
-- Scannable high-signal bullets summarizing all key formulas, rules, steps, and takeaways.
-
 # Self-Check Review Questions & Answers
 - **Q1.** Question covering an important concept?
-  > **Answer:** Clear, complete answer.
+  > **KEY TAKEAWAY:** Clear, complete answer.
 
 Formatting rules:
-- Use standard Markdown only (headings #, ##, ###, **bold**, *italic*, bullets -, numbered lists 1., blockquotes >, fenced code blocks \`\`\`, and pipe tables).
+- Use standard Markdown only (headings #, ##, ###, **bold**, *italic*, bullets -, numbered lists 1., blockquotes >, fenced code blocks \`\`\`, mermaid blocks \`\`\`mermaid, wiki image tags \`![caption](wiki:Topic)\`, and pipe tables).
 - Never wrap the whole response in a code fence or JSON.
 - Never fabricate facts not present in the video.`;
   }
@@ -649,16 +677,16 @@ Formatting rules:
     };
   }
 
-  async function analyzeWithGeminiVideo({ meta, apiKey, model, language, detailLevel, videoFps = 0.2, onProgress }) {
+  async function analyzeWithGeminiVideo({ meta, apiKey, model, language, detailLevel, videoFps = 0.2, includeVisuals = true, onProgress }) {
     if (!apiKey) throw new Error("Please add your Gemini API key in Settings first.");
     const activeModel = String(model || "gemini-3.5-flash-lite").trim();
     const fps = Number(videoFps) > 0 ? Number(videoFps) : 0.2;
-    onProgress(`Writing minute-by-minute notes via Gemini (${activeModel} · ${fps} fps)...`, 35);
+    onProgress(`Writing minute-by-minute notes with visuals via Gemini (${activeModel} · ${fps} fps)...`, 35);
 
     const prompt =
       `Watch and listen to this ENTIRE YouTube video carefully from 00:00 to the very end, ` +
       `including every slide, diagram, whiteboard note, on-screen text, code, demo, and spoken explanation.\n\n` +
-      minuteByMinutePrompt(meta, language, detailLevel);
+      minuteByMinutePrompt(meta, language, detailLevel, includeVisuals);
 
     const rawText = await callGemini({
       apiKey,
@@ -669,7 +697,7 @@ Formatting rules:
       responseMimeType: "text/plain",
       onProgress
     });
-    onProgress("Formatting complete minute-by-minute study guide...", 78);
+    onProgress("Fetching reference pictures & rendering diagrams...", 76);
     return buildMarkdownAnalysis(rawText, meta, "gemini-video", activeModel, language);
   }
 
@@ -691,16 +719,16 @@ Formatting rules:
     return chunks;
   }
 
-  async function analyzeWithGeminiTranscript({ meta, segments, apiKey, model, language, detailLevel, onProgress }) {
+  async function analyzeWithGeminiTranscript({ meta, segments, apiKey, model, language, detailLevel, includeVisuals = true, onProgress }) {
     if (!apiKey) throw new Error("Please add your Gemini API key in Settings first.");
     if (!segments.length) throw new Error("No transcript text provided. Paste captions or switch to Gemini Direct Video mode.");
     const activeModel = String(model || "gemini-3.5-flash-lite").trim();
     const totalChars = segments.reduce((a, s) => a + s.text.length + 12, 0);
 
     if (totalChars <= 30000) {
-      onProgress(`Writing minute-by-minute notes from transcript (${activeModel})...`, 40);
+      onProgress(`Writing minute-by-minute notes with visuals (${activeModel})...`, 40);
       const prompt =
-        minuteByMinutePrompt(meta, language, detailLevel) +
+        minuteByMinutePrompt(meta, language, detailLevel, includeVisuals) +
         `\n\nFull Timestamped Transcript:\n${formatTranscriptBlock(segments)}`;
       const rawText = await callGemini({
         apiKey,
@@ -709,7 +737,7 @@ Formatting rules:
         responseMimeType: "text/plain",
         onProgress
       });
-      onProgress("Formatting study guide...", 78);
+      onProgress("Fetching reference pictures & rendering diagrams...", 76);
       return buildMarkdownAnalysis(rawText, meta, "gemini-transcript", activeModel, language);
     }
 

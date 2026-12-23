@@ -659,7 +659,7 @@
     return { doc, recordedPages, totalPages };
   }
 
-  function buildMarkdownDoc({ meta, analysis, segments, includeTranscript, thumbDataUrl, tocPages }) {
+  function buildMarkdownDoc({ meta, analysis, segments, includeTranscript, thumbDataUrl, visualAssets, tocPages }) {
     const { jsPDF } = root.jspdf;
     const doc = new jsPDF({ orientation: "p", unit: "mm", format: "a4" });
     const W = doc.internal.pageSize.getWidth();
@@ -720,34 +720,101 @@
     const drawQuoteBox = (text) => {
       const body = cleanText(text);
       if (!body) return;
-      const isTakeaway = /takeaway|summary|remember|important|tip|note/i.test(body.slice(0, 32));
-      const bg = isTakeaway ? C.mintBg : C.amberBg;
-      const accent = isTakeaway ? C.mint : C.amber;
+      const styles = [
+        { re: /^\s*(?:MUST REMEMBER|REMEMBER THIS|IMPORTANT FACT)\s*:?\s*/i, label: "MUST REMEMBER", bg: [254, 242, 242], accent: [220, 38, 38] },
+        { re: /^\s*(?:MEMORY TRICK|MNEMONIC|ANALOGY|QUICK TRICK)\s*:?\s*/i, label: "MEMORY TRICK", bg: [245, 243, 255], accent: [124, 58, 237] },
+        { re: /^\s*(?:WATCH OUT|COMMON MISTAKE|WARNING|EXAM TRAP|TRAP)\s*:?\s*/i, label: "WATCH OUT", bg: C.amberBg, accent: C.amber },
+        { re: /^\s*(?:EXAMPLE|ILLUSTRATION|CASE STUDY)\s*:?\s*/i, label: "EXAMPLE", bg: C.indigoLight, accent: C.indigoMid },
+        { re: /^\s*(?:KEY TAKEAWAY|TAKEAWAY|SUMMARY|ANSWER|BOTTOM LINE)\s*:?\s*/i, label: "KEY TAKEAWAY", bg: C.mintBg, accent: C.mint }
+      ];
+      let chosen = { label: "NOTE", bg: C.mintBg, accent: C.mint };
+      let content = body;
+      for (const st of styles) {
+        if (st.re.test(body)) {
+          chosen = st;
+          content = body.replace(st.re, "").trim() || body;
+          break;
+        }
+      }
       doc.setFont("helvetica", "normal");
       doc.setFontSize(8.8);
-      const lines = doc.splitTextToSize(body, CW - 10);
+      const lines = doc.splitTextToSize(content, CW - 11);
       const lineH = 4.35;
-      const h = 4.5 + lines.length * lineH + 2.2;
-      if (h > 90) {
+      const h = 9.0 + lines.length * lineH + 2.4;
+      if (h > 95) {
         ensureSpace(14);
-        doc.setFillColor(...accent);
-        doc.rect(L, y - 3, 1.5, 4, "F");
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(7.4);
+        doc.setTextColor(...chosen.accent);
+        doc.text(chosen.label, L, y);
+        y += 4.5;
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(8.8);
+        doc.setTextColor(...C.text);
         for (const ln of lines) {
           ensureSpace(lineH + 1.5);
-          doc.text(ln, L + 4.5, y);
+          doc.text(ln, L + 3, y);
           y += lineH;
         }
         y += 2.5;
         return;
       }
       ensureSpace(h + 2);
-      doc.setFillColor(...bg);
+      doc.setFillColor(...chosen.bg);
       doc.rect(L, y, CW, h, "F");
-      doc.setFillColor(...accent);
-      doc.rect(L, y, 1.8, h, "F");
+      doc.setFillColor(...chosen.accent);
+      doc.rect(L, y, 2.0, h, "F");
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(7.2);
+      doc.setTextColor(...chosen.accent);
+      doc.text(chosen.label, L + 5.2, y + 4.8);
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(8.8);
       doc.setTextColor(...C.text);
-      doc.text(lines, L + 5, y + 5.2);
-      y += h + 2.8;
+      doc.text(lines, L + 5.2, y + 9.4);
+      y += h + 3.0;
+    };
+
+    const drawFigureCard = (asset, captionText, sourceLabel = "") => {
+      if (!asset || !asset.dataUrl || !asset.width || !asset.height) return;
+      const maxW = CW - 10;
+      const maxH = 74;
+      const ratio = asset.width / asset.height;
+      let drawW = maxW;
+      let drawH = drawW / ratio;
+      if (drawH > maxH) {
+        drawH = maxH;
+        drawW = drawH * ratio;
+      }
+      const cap = cleanText(captionText || asset.title || "Visual Reference");
+      doc.setFont("helvetica", "italic");
+      doc.setFontSize(7.8);
+      const capLines = doc.splitTextToSize(cap + (sourceLabel ? ` (${sourceLabel})` : ""), CW - 8);
+      const boxH = drawH + 8 + capLines.length * 3.8;
+
+      ensureSpace(boxH + 4);
+      doc.setFillColor(...C.white);
+      doc.setDrawColor(...C.border);
+      doc.setLineWidth(0.3);
+      doc.rect(L, y, CW, boxH, "FD");
+
+      const imgX = L + (CW - drawW) / 2;
+      const imgY = y + 3.5;
+      try {
+        doc.addImage(asset.dataUrl, asset.format || "PNG", imgX, imgY, drawW, drawH);
+      } catch {
+        return;
+      }
+
+      doc.setFont("helvetica", "italic");
+      doc.setFontSize(7.7);
+      doc.setTextColor(...C.muted);
+      const capY = imgY + drawH + 4.8;
+      doc.text(capLines, L + CW / 2, capY, { align: "center" });
+      if (asset.pageUrl) {
+        doc.link(L + 4, capY - 3, CW - 8, capLines.length * 3.8 + 1, { url: asset.pageUrl });
+      }
+      y += boxH + 3.8;
     };
 
     const drawRichParagraph = (rawText, xStart = L, maxW = CW, fontSize = 9.1, lineH = 4.65) => {
@@ -997,7 +1064,7 @@
       const raw = lines[i];
       const trimmed = raw.trim();
 
-      // Fenced code blocks
+      // Fenced code blocks (including ```mermaid diagrams!)
       if (trimmed.startsWith("```")) {
         flushQuote();
         flushTable();
@@ -1006,7 +1073,17 @@
           codeLang = trimmed.slice(3).trim();
           codeBuf = [];
         } else {
-          drawCodeBox(codeLang, codeBuf);
+          if (codeLang.toLowerCase() === "mermaid") {
+            const key = codeBuf.join("\n").trim();
+            const diagram = visualAssets?.mermaidMap?.get(key);
+            if (diagram) {
+              drawFigureCard(diagram, "Concept Diagram", "Generated from video");
+            } else {
+              drawCodeBox("DIAGRAM OUTLINE", codeBuf);
+            }
+          } else {
+            drawCodeBox(codeLang, codeBuf);
+          }
           inCode = false;
           codeLang = "";
           codeBuf = [];
@@ -1015,6 +1092,20 @@
       }
       if (inCode) {
         codeBuf.push(raw);
+        continue;
+      }
+
+      // Embedded reference pictures ![caption](wiki:Topic)
+      const imgMatch = trimmed.match(/^!\[([^\]]*)\]\(wiki:([^)]+)\)\s*$/i);
+      if (imgMatch) {
+        flushQuote();
+        flushTable();
+        const caption = imgMatch[1].trim();
+        const topic = imgMatch[2].trim();
+        const asset = visualAssets?.wikiMap?.get(topic.toLowerCase());
+        if (asset) {
+          drawFigureCard(asset, caption || asset.title, "Source: Wikipedia");
+        }
         continue;
       }
 
@@ -1221,23 +1312,256 @@
     return { doc, recordedPages, totalPages };
   }
 
-  async function generateAndDownloadPDF({ meta, analysis, segments = [], includeTranscript = true, save = true }) {
+  function imageBlobToPngAsset(blob, extra = {}) {
+    return new Promise((resolve) => {
+      const objUrl = URL.createObjectURL(blob);
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      img.onload = () => {
+        try {
+          const maxDim = 1100;
+          let w = img.naturalWidth || img.width || 600;
+          let h = img.naturalHeight || img.height || 400;
+          if (w > maxDim) {
+            h = Math.round((h * maxDim) / w);
+            w = maxDim;
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext("2d");
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+          resolve({
+            dataUrl: canvas.toDataURL("image/png"),
+            width: w,
+            height: h,
+            format: "PNG",
+            ...extra
+          });
+        } catch {
+          resolve(null);
+        } finally {
+          URL.revokeObjectURL(objUrl);
+        }
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(objUrl);
+        resolve(null);
+      };
+      img.src = objUrl;
+    });
+  }
+
+  async function fetchWikiImage(topic) {
+    const query = String(topic || "").trim();
+    if (!query) return null;
+    try {
+      const apiUrl =
+        "https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrlimit=3&gsrsearch=" +
+        encodeURIComponent(query) +
+        "&prop=pageimages|info&inprop=url&pithumbsize=840&piprop=thumbnail&format=json&origin=*";
+      const res = await fetch(apiUrl);
+      if (!res.ok) return null;
+      const data = await res.json();
+      const pages = Object.values(data.query?.pages || {}).sort((a, b) => (a.index || 99) - (b.index || 99));
+      for (const page of pages) {
+        const thumbUrl = page.thumbnail?.source;
+        if (!thumbUrl) continue;
+        // Skip tiny icons or flags
+        if (/\.svg$/i.test(thumbUrl) && !/\.png/i.test(thumbUrl)) continue;
+        try {
+          const imgRes = await fetch(thumbUrl, { mode: "cors" });
+          if (!imgRes.ok) continue;
+          const blob = await imgRes.blob();
+          if (blob.size < 4096) continue;
+          const asset = await imageBlobToPngAsset(blob, {
+            title: page.title || query,
+            pageUrl: page.fullurl || `https://en.wikipedia.org/wiki/${encodeURIComponent(page.title || query)}`
+          });
+          if (asset && asset.width >= 160 && asset.height >= 120) {
+            return asset;
+          }
+        } catch {
+          continue;
+        }
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  }
+
+  let _mermaidReady = false;
+  function ensureMermaid() {
+    if (!root.mermaid) return false;
+    if (!_mermaidReady) {
+      try {
+        root.mermaid.initialize({
+          startOnLoad: false,
+          theme: "base",
+          themeVariables: {
+            primaryColor: "#eff6ff",
+            primaryTextColor: "#0f172a",
+            primaryBorderColor: "#1e3a8a",
+            lineColor: "#2563eb",
+            secondaryColor: "#ecfdf5",
+            tertiaryColor: "#f5f3ff",
+            fontFamily: "Helvetica, Arial, sans-serif",
+            fontSize: "14px"
+          },
+          flowchart: { htmlLabels: false, curve: "basis" },
+          securityLevel: "loose"
+        });
+        _mermaidReady = true;
+      } catch {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  async function renderMermaidToPng(code, idx) {
+    if (!ensureMermaid()) return null;
+    const cleaned = String(code || "").trim();
+    if (!cleaned) return null;
+    try {
+      const id = `ytpdf_mmd_${Date.now()}_${idx}`;
+      const { svg } = await root.mermaid.render(id, cleaned);
+      // Remove any residual temp container created by mermaid
+      const tmp = document.getElementById("d" + id);
+      if (tmp) tmp.remove();
+
+      const parser = new DOMParser();
+      const svgDoc = parser.parseFromString(svg, "image/svg+xml");
+      const svgEl = svgDoc.documentElement;
+      const vb = (svgEl.getAttribute("viewBox") || "").split(/\s+/).map(Number);
+      let w = vb.length === 4 && vb[2] > 0 ? vb[2] : parseFloat(svgEl.getAttribute("width")) || 800;
+      let h = vb.length === 4 && vb[3] > 0 ? vb[3] : parseFloat(svgEl.getAttribute("height")) || 400;
+      if (!svgEl.getAttribute("width")) svgEl.setAttribute("width", String(w));
+      if (!svgEl.getAttribute("height")) svgEl.setAttribute("height", String(h));
+
+      const scale = Math.min(2.0, 1200 / Math.max(w, 1));
+      const outW = Math.max(300, Math.round(w * scale));
+      const outH = Math.max(140, Math.round(h * scale));
+      const serialized = new XMLSerializer().serializeToString(svgEl);
+      const svgBlob = new Blob([serialized], { type: "image/svg+xml;charset=utf-8" });
+      const objUrl = URL.createObjectURL(svgBlob);
+
+      return await new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          try {
+            const canvas = document.createElement("canvas");
+            canvas.width = outW;
+            canvas.height = outH;
+            const ctx = canvas.getContext("2d");
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(0, 0, outW, outH);
+            ctx.drawImage(img, 0, 0, outW, outH);
+            resolve({
+              dataUrl: canvas.toDataURL("image/png"),
+              width: outW,
+              height: outH,
+              format: "PNG",
+              title: "Concept Diagram"
+            });
+          } catch {
+            resolve(null);
+          } finally {
+            URL.revokeObjectURL(objUrl);
+          }
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(objUrl);
+          resolve(null);
+        };
+        img.src = objUrl;
+      });
+    } catch {
+      return null;
+    }
+  }
+
+  async function resolveVisuals(markdown, onProgress) {
+    const wikiMap = new Map();
+    const mermaidMap = new Map();
+    const text = String(markdown || "");
+    if (!text) return { wikiMap, mermaidMap };
+
+    // Extract unique wiki topics (cap at 10 for crisp speed)
+    const wikiTopics = [];
+    const wikiRe = /!\[[^\]]*\]\(wiki:([^)]+)\)/gi;
+    let wm;
+    while ((wm = wikiRe.exec(text)) !== null) {
+      const t = wm[1].trim();
+      const key = t.toLowerCase();
+      if (t && !wikiTopics.some((x) => x.toLowerCase() === key)) wikiTopics.push(t);
+      if (wikiTopics.length >= 10) break;
+    }
+
+    // Extract unique mermaid blocks (cap at 8)
+    const mermaidBlocks = [];
+    const mmdRe = /```mermaid\s*\n([\s\S]*?)```/gi;
+    let mm;
+    while ((mm = mmdRe.exec(text)) !== null) {
+      const code = mm[1].trim();
+      if (code && !mermaidBlocks.includes(code)) mermaidBlocks.push(code);
+      if (mermaidBlocks.length >= 8) break;
+    }
+
+    if (wikiTopics.length && typeof onProgress === "function") {
+      onProgress(`Fetching ${wikiTopics.length} relevant reference picture(s)...`, 80);
+    }
+    await Promise.all(
+      wikiTopics.map(async (topic) => {
+        const asset = await fetchWikiImage(topic);
+        if (asset) wikiMap.set(topic.toLowerCase(), asset);
+      })
+    );
+
+    if (mermaidBlocks.length && typeof onProgress === "function") {
+      onProgress(`Rendering ${mermaidBlocks.length} visual concept diagram(s)...`, 84);
+    }
+    for (let i = 0; i < mermaidBlocks.length; i++) {
+      const asset = await renderMermaidToPng(mermaidBlocks[i], i);
+      if (asset) mermaidMap.set(mermaidBlocks[i], asset);
+    }
+
+    return { wikiMap, mermaidMap, wikiCount: wikiMap.size, diagramCount: mermaidMap.size };
+  }
+
+  async function generateAndDownloadPDF({
+    meta,
+    analysis,
+    segments = [],
+    includeTranscript = true,
+    visualAssets = null,
+    onProgress = null,
+    save = true
+  }) {
     if (!root.jspdf || !root.jspdf.jsPDF) {
       throw new Error("PDF library (jsPDF) failed to load. Please check your internet connection and reload.");
     }
     const thumb = meta.video_id ? await fetchThumbnailDataUrl(meta.video_id) : null;
     const thumbDataUrl = thumb?.dataUrl || null;
 
+    let resolved = visualAssets;
+    if (!resolved && analysis && analysis.format === "markdown" && analysis.markdown_notes) {
+      resolved = await resolveVisuals(analysis.markdown_notes, onProgress);
+    }
+
     const renderer = analysis && analysis.format === "markdown" ? buildMarkdownDoc : buildDoc;
     // Two-pass build for exact TOC page numbers
-    const pass1 = renderer({ meta, analysis, segments, includeTranscript, thumbDataUrl, tocPages: null });
-    const pass2 = renderer({ meta, analysis, segments, includeTranscript, thumbDataUrl, tocPages: pass1.recordedPages });
+    const pass1 = renderer({ meta, analysis, segments, includeTranscript, thumbDataUrl, visualAssets: resolved, tocPages: null });
+    const pass2 = renderer({ meta, analysis, segments, includeTranscript, thumbDataUrl, visualAssets: resolved, tocPages: pass1.recordedPages });
     const filename = safeFilename(meta.title, meta.video_id);
     if (save) {
       pass2.doc.save(filename);
     }
-    return { filename, pages: pass2.totalPages };
+    return { filename, pages: pass2.totalPages, visualAssets: resolved };
   }
 
-  root.YTPdf = { generateAndDownloadPDF, safeFilename };
+  root.YTPdf = { generateAndDownloadPDF, resolveVisuals, safeFilename };
 })(typeof window !== "undefined" ? window : globalThis);
