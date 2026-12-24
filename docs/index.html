@@ -6,476 +6,430 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <title>YT → PDF Studio v8.5</title>
-  <meta name="description" content="Turn any YouTube video into visual minute-by-minute PDF study notes with diagrams, reference pictures, and Must-Remember cards." />
+  <title>YT → PDF Studio v9.0</title>
+  <meta name="description" content="Every YouTube video, carefully distilled minute by minute into illustrated visual PDF study notes." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=8.5" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500;1,9..144,600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css?v=9.0" />
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script>
 </head>
 <body>
-  <!-- Animated Aurora Background -->
-  <div class="aurora-bg" aria-hidden="true">
-    <div class="aurora-orb orb-1"></div>
-    <div class="aurora-orb orb-2"></div>
-    <div class="aurora-orb orb-3"></div>
-    <div class="grid-overlay"></div>
-    <div class="particles">
-      <span></span><span></span><span></span><span></span><span></span><span></span>
-    </div>
-  </div>
-
-  <!-- Sticky Glass Header -->
+  <!-- Floating Cream Pill Navbar (inspired by Matka Dahi reference) -->
   <header class="topbar">
     <div class="topbar-inner">
-      <a href="#top" class="brand">
-        <div class="brand-icon" aria-hidden="true">
-          <!-- Custom Geometric Brand Mark: Layered Video Play Prism + Document Fold -->
-          <svg viewBox="0 0 24 24" width="21" height="21" fill="none">
-            <rect x="3" y="4" width="18" height="16" rx="4.5" stroke="rgba(255,255,255,0.45)" stroke-width="1.5"/>
-            <path d="M10 8.8L15.8 12L10 15.2V8.8Z" fill="#ffffff"/>
+      <a href="#story" class="pill-nav brand">
+        <span class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none">
+            <path d="M9 7.5L16.8 12L9 16.5V7.5Z" fill="#fff"/>
           </svg>
-        </div>
-        <div>
-          <h1>YT → PDF Studio <span class="ver-badge">v8.5</span></h1>
-          <p>Visual Study Notes Engine</p>
-        </div>
+        </span>
+        <span class="brand-text">YT → PDF <span class="ver-badge">v9.0</span></span>
       </a>
+
+      <nav class="pill-nav nav-links" aria-label="Quick navigation">
+        <a href="#story">Story</a>
+        <a href="#studio">Studio</a>
+        <a href="#features">Inside</a>
+      </nav>
+
       <div class="mode-pill" id="headerModePill">Ready</div>
     </div>
   </header>
 
-  <!-- Animation-First Hero Stage -->
-  <section class="hero" id="top">
-    <div class="hero-kicker">
-      <span class="dot"></span>
-      <span>Every Minute · Pictures · Diagrams · Must-Remember Cards</span>
-    </div>
+  <!-- ==================== SCROLL-DRIVEN STORY THEATER ==================== -->
+  <section class="story-scroll" id="story" aria-label="Interactive story showcase">
+    <div class="story-sticky">
+      <!-- Hand-drawn espresso ink study desk backdrop -->
+      <div class="sketch-bg" id="sketchBg" aria-hidden="true"></div>
+      <!-- Soft twilight dusk overlay for Stage 3 -->
+      <div class="dusk-wash" id="duskWash" aria-hidden="true"></div>
 
-    <h2 class="hero-title">
-      Turn any YouTube video into
-      <span class="gradient-text">visual study notes.</span>
-    </h2>
-
-    <p class="hero-sub">
-      Paste a link to craft a crisp, publication-grade PDF covering every minute —
-      enriched with reference pictures, flowcharts, and color-coded memory cards.
-    </p>
-
-    <div class="hero-cta-row">
-      <a href="#studio" class="hero-cta" id="startAnalyzeCta">
-        <span>Start Analyzing</span>
-        <svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>
+      <!-- Signature dripping sky-blue liquid wave top banner -->
+      <div class="drip-wave" id="dripWave" aria-hidden="true">
+        <svg viewBox="0 0 1440 210" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="skyLiquid" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#69addc"/>
+              <stop offset="55%" stop-color="#90c8ef"/>
+              <stop offset="100%" stop-color="#a8d8f7"/>
+            </linearGradient>
+          </defs>
+          <path d="M0,0 L1440,0 L1440,72 C1390,94 1345,56 1295,88 C1262,110 1254,148 1236,148 C1218,148 1212,92 1170,84 C1120,76 1085,126 1040,118 C1002,112 982,78 935,96 C900,110 894,182 872,182 C850,182 846,112 805,100 C745,84 712,130 658,120 C618,112 590,74 538,88 C496,100 478,158 456,158 C434,158 424,96 378,86 C322,74 282,116 232,108 C192,102 172,72 128,84 C96,94 90,174 68,174 C48,174 44,108 16,96 L0,90 Z" fill="url(#skyLiquid)"/>
+          <!-- Glossy liquid specular highlight strokes -->
+          <path d="M62,126 C62,148 64,160 68,164" stroke="rgba(255,255,255,0.68)" stroke-width="5" stroke-linecap="round" fill="none"/>
+          <path d="M449,114 C449,134 452,146 456,149" stroke="rgba(255,255,255,0.6)" stroke-width="4.5" stroke-linecap="round" fill="none"/>
+          <path d="M864,126 C864,150 867,165 872,170" stroke="rgba(255,255,255,0.68)" stroke-width="5.5" stroke-linecap="round" fill="none"/>
+          <path d="M1229,106 C1229,124 1232,136 1236,139" stroke="rgba(255,255,255,0.6)" stroke-width="4.5" stroke-linecap="round" fill="none"/>
+          <path d="M190,62 Q280,82 370,60" stroke="rgba(255,255,255,0.36)" stroke-width="4" stroke-linecap="round" fill="none"/>
+          <path d="M600,56 Q720,76 820,58" stroke="rgba(255,255,255,0.36)" stroke-width="4" stroke-linecap="round" fill="none"/>
         </svg>
-      </a>
-      <a href="#features" class="hero-ghost">See What's Inside</a>
-    </div>
-
-    <!-- Floating Animated Mini-UI Preview Cards -->
-    <div class="showcase-strip" aria-hidden="true">
-      <div class="float-card float-1">
-        <div class="fc-head">
-          <span class="fc-ico fc-rose">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/>
-            </svg>
-          </span>
-          <span class="float-tag tag-rose">Must Remember</span>
-        </div>
-        <strong>Memory-First Callouts</strong>
-        <div class="mini-skeleton">
-          <span class="ms-bar w-90 rose"></span>
-          <span class="ms-bar w-70"></span>
-          <span class="ms-bar w-50 violet"></span>
-        </div>
       </div>
 
-      <div class="float-card float-2">
-        <div class="fc-head">
-          <span class="fc-ico fc-indigo">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="3" y="3" width="6" height="6" rx="1.5"/><rect x="15" y="15" width="6" height="6" rx="1.5"/><path d="M9 6h3a3 3 0 0 1 3 3v6"/>
-            </svg>
-          </span>
-          <span class="float-tag tag-indigo">Auto Diagram</span>
+      <div class="story-inner">
+        <!-- Left Italic Editorial Copy Stages -->
+        <div class="stage-copy-wrap">
+          <div class="stage-copy" id="stage1">
+            <div class="stage-eyebrow">01 · Start with a Link</div>
+            <h2 class="stage-heading">Pure knowledge,<br/>poured into pages.</h2>
+            <p class="stage-desc">Paste any YouTube lecture or tutorial — no skipping, no rushed summaries.</p>
+          </div>
+          <div class="stage-copy" id="stage2">
+            <div class="stage-eyebrow">02 · Every Single Minute</div>
+            <h2 class="stage-heading">Watched slowly,<br/>minute by minute.</h2>
+            <p class="stage-desc">Follows every explanation, formula, slide, and example in exact order.</p>
+          </div>
+          <div class="stage-copy on-dusk" id="stage3">
+            <div class="stage-eyebrow">03 · Visual Memory Craft</div>
+            <h2 class="stage-heading">Pictures, diagrams<br/>&amp; memory cards.</h2>
+            <p class="stage-desc">Relevant Wikipedia visuals, flowcharts, and crimson Must-Remember callouts.</p>
+          </div>
+          <div class="stage-copy" id="stage4">
+            <div class="stage-eyebrow">04 · Ready to Study</div>
+            <h2 class="stage-heading">Bound into one<br/>calm, clear PDF.</h2>
+            <p class="stage-desc">Clickable timestamps, quick revision sheet, and an instant in-page reader.</p>
+          </div>
         </div>
-        <strong>Live Concept Flowcharts</strong>
-        <div class="mini-flow">
-          <span class="mf-node">Input</span>
-          <span class="mf-line"></span>
-          <span class="mf-node">Logic</span>
-          <span class="mf-line"></span>
-          <span class="mf-node">PDF</span>
-        </div>
-      </div>
 
-      <div class="float-card float-3">
-        <div class="fc-head">
-          <span class="fc-ico fc-mint">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"/>
-            </svg>
-          </span>
-          <span class="float-tag tag-mint">Pictures</span>
+        <!-- Tactile 3D-Lit Centerpiece Stage -->
+        <div class="center-stage">
+          <div class="soft-halo" id="softHalo"></div>
+          <div class="orbit-ring" id="orbitRing"></div>
+
+          <!-- Floating minute timestamp pills (Stage 2) -->
+          <span class="ts-pill-float ts-f1">00:00</span>
+          <span class="ts-pill-float ts-f2">01:00</span>
+          <span class="ts-pill-float ts-f3">02:00</span>
+          <span class="ts-pill-float ts-f4">03:00</span>
+
+          <!-- Floating mini visual cards (Stage 3 Dusk) -->
+          <div class="mini-note-card mnc-1"><span class="mnc-dot" style="background:#b83232"></span>MUST REMEMBER</div>
+          <div class="mini-note-card mnc-2"><span class="mnc-dot" style="background:#4e92c2"></span>FLOW DIAGRAM</div>
+          <div class="mini-note-card mnc-3"><span class="mnc-dot" style="background:#2d7a5e"></span>WIKI PICTURE</div>
+
+          <!-- Bespoke generated studio renders -->
+          <img src="./assets/hero-video.jpg" id="heroVideoObj" class="hero-obj" alt="Terracotta mini video reel cube" />
+          <img src="./assets/hero-book.jpg" id="heroBookObj" class="hero-obj" alt="Stitched terracotta leather PDF study journal" />
+
+          <div class="stamp-ribbon" id="stampRibbon">Complete Study PDF</div>
         </div>
-        <strong>Real Reference Visuals</strong>
-        <div class="mini-thumb">
-          <svg viewBox="0 0 120 34" width="100%" height="34" fill="none">
-            <rect width="120" height="34" rx="6" fill="rgba(16,185,129,0.1)"/>
-            <path d="M8 29L30 14L48 25L74 9L112 29H8Z" fill="rgba(16,185,129,0.28)" stroke="rgba(110,231,183,0.55)" stroke-width="1"/>
-            <circle cx="94" cy="11" r="4" fill="rgba(110,231,183,0.65)"/>
+
+        <!-- Right Moon -> Dawn Arc Widget (Stage 3 homage to reference video) -->
+        <div class="arc-widget" id="arcWidget" aria-hidden="true">
+          <div class="arc-label">Distilling Notes</div>
+          <svg viewBox="0 0 140 78" width="140" height="78" fill="none">
+            <path d="M18 62 A52 44 0 0 1 122 62" stroke="rgba(169,213,245,0.45)" stroke-width="2" stroke-dasharray="4 4"/>
+            <line x1="10" y1="62" x2="130" y2="62" stroke="rgba(169,213,245,0.35)" stroke-width="1.5"/>
+            <circle id="arcDot" cx="70" cy="18" r="7" fill="#f7dca4"/>
           </svg>
         </div>
+      </div>
+
+      <!-- Bottom Progress + Skip CTA -->
+      <div class="story-bottom">
+        <span class="scroll-cue" id="scrollCue">Scroll to explore</span>
+        <div class="scroll-track" aria-hidden="true"><div class="scroll-fill" id="scrollFill"></div></div>
+        <a href="#studio" class="skip-pill">
+          <span>Open Studio</span>
+          <svg class="ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>
+        </a>
       </div>
     </div>
   </section>
 
-  <!-- Animated 3-Step Pipeline -->
-  <div class="pipeline reveal">
-    <div class="step-chip">
-      <span class="step-num">01</span>
-      <span>Paste any YouTube URL or upload captions</span>
+  <!-- ==================== WARM EDITORIAL STUDIO WORKSPACE ==================== -->
+  <section class="studio-section" id="studio">
+    <div class="studio-intro reveal">
+      <div class="stage-eyebrow">Your Study Desk</div>
+      <h2>Create your visual PDF notes.</h2>
+      <p>Paste a YouTube link below. Every minute is explained clearly with relevant pictures, diagrams, and Must-Remember cards.</p>
     </div>
-    <div class="step-chip">
-      <span class="step-num">02</span>
-      <span>AI crafts every minute with diagrams &amp; pictures</span>
-    </div>
-    <div class="step-chip">
-      <span class="step-num">03</span>
-      <span>Download clickable PDF or read instantly</span>
-    </div>
-  </div>
 
-  <!-- Main Glassmorphic Studio Workspace -->
-  <main class="container" id="studio">
-    <nav class="tabs reveal" role="tablist">
-      <div class="tab-slider" id="tabSlider" aria-hidden="true"></div>
-      <button class="tab-btn active" data-tab="analyze">
-        <svg class="ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/>
-        </svg>
-        <span>Analyze</span>
-      </button>
-      <button class="tab-btn" data-tab="library">
-        <svg class="ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/>
-        </svg>
-        <span>Library</span>
-      </button>
-      <button class="tab-btn" data-tab="settings">
-        <svg class="ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/>
-        </svg>
-        <span>Settings</span>
-      </button>
-    </nav>
-
-    <!-- ANALYZE PANEL -->
-    <section class="panel active" id="panel-analyze">
-      <div class="card reveal">
-        <h2 class="card-title">
-          <span class="title-ico">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <polygon points="6 3 20 12 6 21 6 3"/>
-            </svg>
-          </span>
-          YouTube Video Studio
-        </h2>
-
-        <label class="field-label" for="ytUrl">YouTube URL or Video ID</label>
-        <div class="input-row">
-          <input type="url" id="ytUrl" placeholder="https://www.youtube.com/watch?v=..." autocomplete="off" />
-          <button type="button" class="btn btn-secondary" id="pasteBtn">
-            <svg class="ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>
-            </svg>
-            <span>Paste</span>
-          </button>
-        </div>
-
-        <div class="preview" id="previewCard">
-          <img id="previewThumb" alt="Video thumbnail" />
-          <div class="preview-meta">
-            <div class="preview-title" id="previewTitle"></div>
-            <div class="preview-channel" id="previewChannel"></div>
-          </div>
-        </div>
-
-        <div class="grid-2">
-          <div>
-            <label class="field-label" for="modeSelect">Analysis Mode</label>
-            <div class="select-wrap">
-              <select id="modeSelect">
-                <option value="gemini-video">Gemini AI · Direct Video + Audio</option>
-                <option value="gemini-transcript">Gemini AI · Transcript / Captions</option>
-                <option value="local">Offline Browser · Transcript (No Key)</option>
-              </select>
-            </div>
-          </div>
-          <div>
-            <label class="field-label" for="detailSelect">Detail Level</label>
-            <div class="select-wrap">
-              <select id="detailSelect">
-                <option value="exhaustive">Minute-by-Minute Complete Notes (Every Detail)</option>
-                <option value="balanced">Balanced Detailed Notes</option>
-                <option value="concise">Concise Summary</option>
-              </select>
-            </div>
-          </div>
-        </div>
-
-        <div id="fpsWrap" style="margin-top:14px;">
-          <label class="field-label" for="fpsSelect">Video Frame Sampling (Saves Free-Tier Tokens)</label>
-          <div class="select-wrap">
-            <select id="fpsSelect">
-              <option value="0.2">Free-Tier Friendly · 0.2 fps (1 frame / 5s · Recommended)</option>
-              <option value="0.1">Ultra-Low Tokens · 0.1 fps (1 frame / 10s · Long Videos)</option>
-              <option value="0.5">Balanced · 0.5 fps (1 frame / 2s)</option>
-              <option value="1">High Detail · 1.0 fps (1 frame / sec · Short Videos)</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="banner-info" id="modeHint"></div>
-
-        <div id="transcriptWrap" style="display:none;margin-top:14px;">
-          <label class="field-label" for="transcriptInput">Paste Transcript or Upload .SRT / .VTT / .TXT</label>
-          <textarea id="transcriptInput" placeholder="Paste timestamped YouTube transcript, SRT, VTT, or plain text here..."></textarea>
-          <div class="file-row">
-            <label class="file-label">
-              <svg class="ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/>
-              </svg>
-              <span>Upload .SRT / .VTT / .TXT</span>
-              <input type="file" id="transcriptFile" accept=".srt,.vtt,.txt,.sub" />
-            </label>
-            <span class="hint" id="fileNameLabel" style="margin:0;"></span>
-          </div>
-        </div>
-
-        <div style="margin-top:14px;">
-          <label class="field-label" for="langInput">Output Language</label>
-          <input type="text" id="langInput" list="langList" value="English" placeholder="English, Hindi, Telugu, Spanish..." />
-          <datalist id="langList">
-            <option value="English"></option>
-            <option value="Hindi"></option>
-            <option value="Telugu"></option>
-            <option value="Tamil"></option>
-            <option value="Kannada"></option>
-            <option value="Spanish"></option>
-            <option value="French"></option>
-            <option value="German"></option>
-          </datalist>
-        </div>
-
-        <div class="toggles">
-          <label class="toggle-item">
-            <span>Include diagrams, reference pictures &amp; Must-Remember boxes</span>
-            <span class="switch">
-              <input type="checkbox" id="includeVisuals" checked />
-              <span class="switch-track"></span>
-            </span>
-          </label>
-          <label class="toggle-item">
-            <span>Include full timestamped transcript appendix (when provided)</span>
-            <span class="switch">
-              <input type="checkbox" id="includeTranscript" checked />
-              <span class="switch-track"></span>
-            </span>
-          </label>
-        </div>
-
-        <button type="button" class="btn btn-primary" id="analyzeBtn">
-          <span class="btn-spinner" aria-hidden="true"></span>
-          <svg class="ico btn-main-ico" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/>
-          </svg>
-          <span id="analyzeBtnLabel">Analyze Entire Video &amp; Download PDF</span>
+    <main class="container">
+      <nav class="tabs reveal" role="tablist">
+        <div class="tab-slider" id="tabSlider" aria-hidden="true"></div>
+        <button class="tab-btn active" data-tab="analyze">
+          <svg class="ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/></svg>
+          <span>Analyze</span>
         </button>
-        <div class="err-box" id="formError" style="display:none;"></div>
-      </div>
+        <button class="tab-btn" data-tab="library">
+          <svg class="ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg>
+          <span>Library</span>
+        </button>
+        <button class="tab-btn" data-tab="settings">
+          <svg class="ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></svg>
+          <span>Settings</span>
+        </button>
+      </nav>
 
-      <!-- PROGRESS -->
-      <div class="card" id="progressCard" style="display:none;">
-        <h2 class="card-title">
-          <span class="title-ico">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
-            </svg>
-          </span>
-          Live Generation Progress
-        </h2>
-        <div class="status-line">
-          <span id="statusMessage">Starting...</span>
-          <span id="statusPercent">0%</span>
-        </div>
-        <div class="progress-bar-bg">
-          <div class="progress-bar-fill" id="progressFill"></div>
-        </div>
-        <div class="log-box" id="logBox"></div>
-      </div>
-
-      <!-- RESULT -->
-      <div class="card result-card" id="resultCard" style="display:none;">
-        <h2 class="card-title" style="color:#6ee7b7;">
-          <span class="title-ico ico-emerald">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M20 6 9 17l-5-5"/>
-            </svg>
-          </span>
-          Study Guide Ready &amp; Downloaded
-        </h2>
-        <div style="font-size:17px;font-weight:800;color:#fff;margin-bottom:4px;" id="resultTitle"></div>
-        <div style="font-size:13px;color:#cbd5e1;" id="resultChannel"></div>
-        <div class="result-stats" id="resultStats"></div>
-        <div class="btn-row">
-          <button type="button" class="btn btn-emerald" id="redownloadPdfBtn">
-            <svg class="ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
-            <span>Download PDF Again</span>
-          </button>
-          <button type="button" class="btn btn-secondary" id="toggleReaderBtn">
-            <svg class="ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
-            <span>Read Full Notes Here</span>
-          </button>
-          <button type="button" class="btn btn-secondary" id="downloadMdBtn">
-            <svg class="ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>
-            <span>Export Markdown</span>
-          </button>
-        </div>
-        <div id="resultWarnings"></div>
-      </div>
-
-      <!-- IN-PAGE PAPER READER -->
-      <div class="card" id="readerCard" style="display:none;">
-        <h2 class="card-title">Complete Visual Study Guide Preview</h2>
-        <div id="readerContent"></div>
-      </div>
-    </section>
-
-    <!-- LIBRARY PANEL -->
-    <section class="panel" id="panel-library">
-      <div class="card">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-          <h2 class="card-title" style="margin:0;">
+      <!-- ANALYZE PANEL -->
+      <section class="panel active" id="panel-analyze">
+        <div class="card reveal">
+          <h2 class="card-title">
             <span class="title-ico">
-              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/>
-              </svg>
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 3 20 12 6 21 6 3"/></svg>
             </span>
-            Saved Browser Library
+            YouTube Video Input
           </h2>
-          <button type="button" class="btn btn-secondary btn-sm" id="refreshHistoryBtn">
-            <svg class="ico" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
-            <span>Refresh</span>
-          </button>
-        </div>
-        <p class="hint" style="margin-top:-4px;margin-bottom:12px;">
-          Study guides are saved privately inside your browser (<code>localStorage</code>) so you can re-read or re-download PDFs anytime.
-        </p>
-        <div id="historyList"><div class="empty">No study guides saved yet.</div></div>
-      </div>
-    </section>
 
-    <!-- SETTINGS PANEL -->
-    <section class="panel" id="panel-settings">
-      <div class="card">
-        <h2 class="card-title">
-          <span class="title-ico">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="7.5" cy="15.5" r="4.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/>
-            </svg>
-          </span>
-          Gemini API Key (Direct Browser Mode)
-        </h2>
-        <p class="hint" style="margin-top:-4px;margin-bottom:14px;">
-          Your API key stays <strong>100% private in your own browser</strong> (<code>localStorage</code>) and is sent only to Google's Gemini API.
-          Get a free key from <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>.
-        </p>
-
-        <div style="margin-bottom:12px;">
-          <label class="field-label" for="geminiKey">Gemini API Key</label>
+          <label class="field-label" for="ytUrl">YouTube URL or Video ID</label>
           <div class="input-row">
-            <input type="password" id="geminiKey" placeholder="AIza..." autocomplete="off" />
-            <button type="button" class="btn btn-danger btn-sm" id="clearKeyBtn">
-              <svg class="ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
-              <span>Clear</span>
+            <input type="url" id="ytUrl" placeholder="https://www.youtube.com/watch?v=..." autocomplete="off" />
+            <button type="button" class="btn btn-secondary" id="pasteBtn">
+              <svg class="ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>
+              <span>Paste</span>
             </button>
           </div>
-        </div>
 
-        <div style="margin-bottom:16px;">
-          <label class="field-label" for="geminiModel">Gemini Model</label>
-          <input type="text" id="geminiModel" value="gemini-3.5-flash-lite" list="geminiModels" />
-          <datalist id="geminiModels">
-            <option value="gemini-3.5-flash-lite"></option>
-            <option value="gemini-3.5-flash"></option>
-            <option value="gemini-2.5-flash"></option>
-            <option value="gemini-2.5-pro"></option>
-          </datalist>
-        </div>
+          <div class="preview" id="previewCard">
+            <img id="previewThumb" alt="Video thumbnail" />
+            <div class="preview-meta">
+              <div class="preview-title" id="previewTitle"></div>
+              <div class="preview-channel" id="previewChannel"></div>
+            </div>
+          </div>
 
-        <div style="margin-top:16px;">
-          <button type="button" class="btn btn-primary" id="saveSettingsBtn">
-            <svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/></svg>
-            <span>Save Settings in Browser</span>
+          <div class="grid-2">
+            <div>
+              <label class="field-label" for="modeSelect">Analysis Mode</label>
+              <div class="select-wrap">
+                <select id="modeSelect">
+                  <option value="gemini-video">Gemini AI · Direct Video + Audio</option>
+                  <option value="gemini-transcript">Gemini AI · Transcript / Captions</option>
+                  <option value="local">Offline Browser · Transcript (No Key)</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="field-label" for="detailSelect">Detail Level</label>
+              <div class="select-wrap">
+                <select id="detailSelect">
+                  <option value="exhaustive">Minute-by-Minute Complete Notes (Every Detail)</option>
+                  <option value="balanced">Balanced Detailed Notes</option>
+                  <option value="concise">Concise Summary</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div id="fpsWrap" style="margin-top:14px;">
+            <label class="field-label" for="fpsSelect">Video Frame Sampling (Saves Free-Tier Tokens)</label>
+            <div class="select-wrap">
+              <select id="fpsSelect">
+                <option value="0.2">Free-Tier Friendly · 0.2 fps (1 frame / 5s · Recommended)</option>
+                <option value="0.1">Ultra-Low Tokens · 0.1 fps (1 frame / 10s · Long Videos)</option>
+                <option value="0.5">Balanced · 0.5 fps (1 frame / 2s)</option>
+                <option value="1">High Detail · 1.0 fps (1 frame / sec · Short Videos)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="banner-info" id="modeHint"></div>
+
+          <div id="transcriptWrap" style="display:none;margin-top:14px;">
+            <label class="field-label" for="transcriptInput">Paste Transcript or Upload .SRT / .VTT / .TXT</label>
+            <textarea id="transcriptInput" placeholder="Paste timestamped YouTube transcript, SRT, VTT, or plain text here..."></textarea>
+            <div class="file-row">
+              <label class="file-label">
+                <svg class="ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+                <span>Upload .SRT / .VTT / .TXT</span>
+                <input type="file" id="transcriptFile" accept=".srt,.vtt,.txt,.sub" />
+              </label>
+              <span class="hint" id="fileNameLabel" style="margin:0;"></span>
+            </div>
+          </div>
+
+          <div style="margin-top:14px;">
+            <label class="field-label" for="langInput">Output Language</label>
+            <input type="text" id="langInput" list="langList" value="English" placeholder="English, Hindi, Telugu, Spanish..." />
+            <datalist id="langList">
+              <option value="English"></option>
+              <option value="Hindi"></option>
+              <option value="Telugu"></option>
+              <option value="Tamil"></option>
+              <option value="Kannada"></option>
+              <option value="Spanish"></option>
+              <option value="French"></option>
+              <option value="German"></option>
+            </datalist>
+          </div>
+
+          <div class="toggles">
+            <label class="toggle-item">
+              <span>Include diagrams, reference pictures &amp; Must-Remember boxes</span>
+              <span class="switch">
+                <input type="checkbox" id="includeVisuals" checked />
+                <span class="switch-track"></span>
+              </span>
+            </label>
+            <label class="toggle-item">
+              <span>Include full timestamped transcript appendix (when provided)</span>
+              <span class="switch">
+                <input type="checkbox" id="includeTranscript" checked />
+                <span class="switch-track"></span>
+              </span>
+            </label>
+          </div>
+
+          <button type="button" class="btn btn-primary" id="analyzeBtn">
+            <span class="btn-spinner" aria-hidden="true"></span>
+            <svg class="ico btn-main-ico" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/></svg>
+            <span id="analyzeBtnLabel">Analyze Entire Video &amp; Download PDF</span>
           </button>
-          <div class="saved-toast" id="savedToast">Settings saved privately in this browser!</div>
+          <div class="err-box" id="formError" style="display:none;"></div>
         </div>
-      </div>
-    </section>
 
-    <!-- Feature Bento Strip with Crisp Luminous Vector Badges -->
-    <section class="bento reveal" id="features">
-      <div class="bento-tile">
-        <span class="bento-ico bi-indigo">
-          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
-          </svg>
-        </span>
-        <h3>Minute-by-Minute Depth</h3>
-        <p>Every single minute covered clearly like a tutor with clickable YouTube timestamp badges.</p>
-      </div>
-      <div class="bento-tile">
-        <span class="bento-ico bi-cyan">
-          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"/>
-          </svg>
-        </span>
-        <h3>Pictures &amp; Diagrams</h3>
-        <p>Real Wikipedia educational visuals + custom Mermaid flowcharts rendered right inside the PDF.</p>
-      </div>
-      <div class="bento-tile">
-        <span class="bento-ico bi-rose">
-          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
-            <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/><path d="m9 10 2 2 4-4"/>
-          </svg>
-        </span>
-        <h3>Must-Remember Cards</h3>
-        <p>Color-coded callouts for critical facts, memory tricks, exam traps, examples &amp; takeaways.</p>
-      </div>
-      <div class="bento-tile">
-        <span class="bento-ico bi-emerald">
-          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/>
-          </svg>
-        </span>
-        <h3>Zero Backend Needed</h3>
-        <p>100% client-side on GitHub Pages — API keys never leave your own browser storage.</p>
-      </div>
-    </section>
+        <!-- PROGRESS -->
+        <div class="card" id="progressCard" style="display:none;">
+          <h2 class="card-title">
+            <span class="title-ico"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></span>
+            Live Progress
+          </h2>
+          <div class="status-line">
+            <span id="statusMessage">Starting...</span>
+            <span id="statusPercent">0%</span>
+          </div>
+          <div class="progress-bar-bg"><div class="progress-bar-fill" id="progressFill"></div></div>
+          <div class="log-box" id="logBox"></div>
+        </div>
 
-    <footer class="site-footer">
-      YT → PDF Studio · v8.5 · 100% Client-Side on GitHub Pages
-    </footer>
-  </main>
+        <!-- RESULT -->
+        <div class="card result-card" id="resultCard" style="display:none;">
+          <h2 class="card-title" style="color:var(--sage);">
+            <span class="title-ico ico-emerald"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+            Study Guide Ready &amp; Downloaded
+          </h2>
+          <div style="font-size:17px;font-weight:800;color:var(--ink);margin-bottom:4px;" id="resultTitle"></div>
+          <div style="font-size:13px;color:var(--ink-soft);" id="resultChannel"></div>
+          <div class="result-stats" id="resultStats"></div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-emerald" id="redownloadPdfBtn">
+              <svg class="ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+              <span>Download PDF Again</span>
+            </button>
+            <button type="button" class="btn btn-secondary" id="toggleReaderBtn">
+              <svg class="ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+              <span>Read Full Notes Here</span>
+            </button>
+            <button type="button" class="btn btn-secondary" id="downloadMdBtn">
+              <svg class="ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>
+              <span>Export Markdown</span>
+            </button>
+          </div>
+          <div id="resultWarnings"></div>
+        </div>
 
-  <script src="./analyzer.js?v=8.5"></script>
-  <script src="./pdf.js?v=8.5"></script>
-  <script src="./app.js?v=8.5"></script>
-  <script src="./motion.js?v=8.5"></script>
+        <!-- IN-PAGE READER -->
+        <div class="card" id="readerCard" style="display:none;">
+          <h2 class="card-title">Complete Visual Study Guide Preview</h2>
+          <div id="readerContent"></div>
+        </div>
+      </section>
+
+      <!-- LIBRARY PANEL -->
+      <section class="panel" id="panel-library">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+            <h2 class="card-title" style="margin:0;">
+              <span class="title-ico"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg></span>
+              Saved Browser Library
+            </h2>
+            <button type="button" class="btn btn-secondary btn-sm" id="refreshHistoryBtn">
+              <svg class="ico" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
+              <span>Refresh</span>
+            </button>
+          </div>
+          <p class="hint" style="margin-top:-4px;margin-bottom:12px;">
+            Study guides are saved privately inside your browser (<code>localStorage</code>) so you can re-read or re-download PDFs anytime.
+          </p>
+          <div id="historyList"><div class="empty">No study guides saved yet.</div></div>
+        </div>
+      </section>
+
+      <!-- SETTINGS PANEL -->
+      <section class="panel" id="panel-settings">
+        <div class="card">
+          <h2 class="card-title">
+            <span class="title-ico"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg></span>
+            Gemini API Key (Direct Browser Mode)
+          </h2>
+          <p class="hint" style="margin-top:-4px;margin-bottom:14px;">
+            Your API key stays <strong>100% private in your own browser</strong> (<code>localStorage</code>) and is sent only to Google's Gemini API.
+            Get a free key from <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>.
+          </p>
+          <div style="margin-bottom:12px;">
+            <label class="field-label" for="geminiKey">Gemini API Key</label>
+            <div class="input-row">
+              <input type="password" id="geminiKey" placeholder="AIza..." autocomplete="off" />
+              <button type="button" class="btn btn-danger btn-sm" id="clearKeyBtn">
+                <svg class="ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                <span>Clear</span>
+              </button>
+            </div>
+          </div>
+          <div style="margin-bottom:16px;">
+            <label class="field-label" for="geminiModel">Gemini Model</label>
+            <input type="text" id="geminiModel" value="gemini-3.5-flash-lite" list="geminiModels" />
+            <datalist id="geminiModels">
+              <option value="gemini-3.5-flash-lite"></option>
+              <option value="gemini-3.5-flash"></option>
+              <option value="gemini-2.5-flash"></option>
+              <option value="gemini-2.5-pro"></option>
+            </datalist>
+          </div>
+          <div style="margin-top:16px;">
+            <button type="button" class="btn btn-primary" id="saveSettingsBtn">
+              <svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/></svg>
+              <span>Save Settings in Browser</span>
+            </button>
+            <div class="saved-toast" id="savedToast">Settings saved privately in this browser!</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Feature Bento -->
+      <section class="bento reveal" id="features">
+        <div class="bento-tile">
+          <span class="bento-ico">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          </span>
+          <h3>Minute-by-Minute Depth</h3>
+          <p>Every single minute written clearly like a tutor with clickable YouTube timestamp badges.</p>
+        </div>
+        <div class="bento-tile">
+          <span class="bento-ico bi-sky">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"/></svg>
+          </span>
+          <h3>Pictures &amp; Diagrams</h3>
+          <p>Real Wikipedia educational visuals + custom Mermaid flowcharts rendered inside your PDF.</p>
+        </div>
+        <div class="bento-tile">
+          <span class="bento-ico">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/><path d="m9 10 2 2 4-4"/></svg>
+          </span>
+          <h3>Must-Remember Cards</h3>
+          <p>Color-coded callouts for critical facts, memory tricks, traps, examples &amp; takeaways.</p>
+        </div>
+        <div class="bento-tile">
+          <span class="bento-ico bi-sage">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/></svg>
+          </span>
+          <h3>100% Private Browser App</h3>
+          <p>Zero backend needed on GitHub Pages — your API key never leaves your own browser.</p>
+        </div>
+      </section>
+
+      <footer class="site-footer">
+        YT → PDF Studio · v9.0 Editorial Scroll Edition · 100% Client-Side on GitHub Pages
+      </footer>
+    </main>
+  </section>
+
+  <script src="./analyzer.js?v=9.0"></script>
+  <script src="./pdf.js?v=9.0"></script>
+  <script src="./app.js?v=9.0"></script>
+  <script src="./motion.js?v=9.0"></script>
 </body>
 </html>
