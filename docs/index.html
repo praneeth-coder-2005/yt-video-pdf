@@ -6,29 +6,109 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <title>YT → PDF Studio v7.1</title>
-  <meta name="description" content="Analyze an entire YouTube video and export every topic clearly into a formatted PDF study guide — runs directly in your browser on GitHub Pages." />
-  <link rel="stylesheet" href="./styles.css?v=7.1" />
+  <title>YT → PDF Studio v8.0</title>
+  <meta name="description" content="Turn any YouTube video into animated visual minute-by-minute PDF study notes with diagrams, reference pictures, and Must-Remember cards." />
+  <link rel="stylesheet" href="./styles.css?v=8.0" />
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script>
 </head>
 <body>
+  <!-- Animated Aurora Background -->
+  <div class="aurora-bg" aria-hidden="true">
+    <div class="aurora-orb orb-1"></div>
+    <div class="aurora-orb orb-2"></div>
+    <div class="aurora-orb orb-3"></div>
+    <div class="grid-overlay"></div>
+    <div class="particles">
+      <span></span><span></span><span></span><span></span><span></span><span></span>
+    </div>
+  </div>
+
+  <!-- Sticky Glass Header -->
   <header class="topbar">
     <div class="topbar-inner">
-      <div class="brand">
+      <a href="#top" class="brand">
         <div class="brand-icon">▶</div>
         <div>
-          <h1>YT → PDF Studio <span style="font-size:11px;font-weight:700;opacity:0.85;background:rgba(255,255,255,0.16);padding:2px 6px;border-radius:6px;vertical-align:middle;">v7.1</span></h1>
-          <p>Analyze entire YouTube videos into complete visual PDF notes</p>
+          <h1>YT → PDF Studio <span class="ver-badge">v8.0</span></h1>
+          <p>Motion-First Visual Study Notes Engine</p>
         </div>
-      </div>
+      </a>
       <div class="mode-pill" id="headerModePill">Ready</div>
     </div>
   </header>
 
-  <main class="container">
-    <nav class="tabs" role="tablist">
+  <!-- Animation-First Hero Stage -->
+  <section class="hero" id="top">
+    <div class="hero-kicker">
+      <span class="dot"></span>
+      <span>Every Minute · Pictures · Diagrams · Must-Remember Cards</span>
+    </div>
+
+    <h2 class="hero-title">
+      Turn any YouTube video into
+      <span class="gradient-text">visual study notes.</span>
+    </h2>
+
+    <p class="hero-sub">
+      Paste a link and generate a complete, publication-grade PDF covering every single minute —
+      enriched with real reference pictures, custom concept diagrams, and color-coded memory boxes.
+    </p>
+
+    <div class="hero-cta-row">
+      <a href="#studio" class="hero-cta" id="startAnalyzeCta">Start Analyzing ↓</a>
+      <a href="#features" class="hero-ghost">See What's Inside</a>
+    </div>
+
+    <!-- Floating Animated Preview Cards -->
+    <div class="showcase-strip" aria-hidden="true">
+      <div class="float-card float-1">
+        <span class="float-tag tag-rose">Must Remember</span>
+        <strong>Highlighted Memory Cards</strong>
+        <small>Crimson rules, violet memory tricks &amp; amber trap alerts right beside every topic.</small>
+      </div>
+
+      <div class="float-card float-2">
+        <span class="float-tag tag-indigo">Auto Diagram</span>
+        <strong>Live Flowcharts &amp; Maps</strong>
+        <div class="mini-flow">
+          <span class="mf-node">Video</span>
+          <span class="mf-line"></span>
+          <span class="mf-node">Concepts</span>
+          <span class="mf-line"></span>
+          <span class="mf-node">PDF</span>
+        </div>
+      </div>
+
+      <div class="float-card float-3">
+        <span class="float-tag tag-mint">Pictures Included</span>
+        <strong>Real Reference Visuals</strong>
+        <small>Auto-fetches crisp Wikipedia diagrams &amp; photos embedded straight into your PDF.</small>
+      </div>
+    </div>
+  </section>
+
+  <!-- Animated 3-Step Pipeline -->
+  <div class="pipeline reveal">
+    <div class="step-chip">
+      <span class="step-num">01</span>
+      <span>Paste any YouTube URL or upload captions</span>
+    </div>
+    <div class="step-chip">
+      <span class="step-num">02</span>
+      <span>AI writes every minute with diagrams &amp; pictures</span>
+    </div>
+    <div class="step-chip">
+      <span class="step-num">03</span>
+      <span>Download clickable PDF or read instantly</span>
+    </div>
+  </div>
+
+  <!-- Main Glassmorphic Studio Workspace -->
+  <main class="container" id="studio">
+    <nav class="tabs reveal" role="tablist">
+      <div class="tab-slider" id="tabSlider" aria-hidden="true"></div>
       <button class="tab-btn active" data-tab="analyze">Analyze</button>
       <button class="tab-btn" data-tab="library">Library</button>
       <button class="tab-btn" data-tab="settings">Settings</button>
@@ -36,8 +116,8 @@
 
     <!-- ANALYZE PANEL -->
     <section class="panel active" id="panel-analyze">
-      <div class="card">
-        <h2 class="card-title">1. YouTube Video Input</h2>
+      <div class="card reveal">
+        <h2 class="card-title">YouTube Video Studio</h2>
         <label class="field-label" for="ytUrl">YouTube URL or Video ID</label>
         <div class="input-row">
           <input type="url" id="ytUrl" placeholder="https://www.youtube.com/watch?v=..." autocomplete="off" />
@@ -129,7 +209,7 @@
 
       <!-- PROGRESS -->
       <div class="card" id="progressCard" style="display:none;">
-        <h2 class="card-title">Live Progress</h2>
+        <h2 class="card-title">Live Generation Progress</h2>
         <div class="status-line">
           <span id="statusMessage">Starting...</span>
           <span id="statusPercent">0%</span>
@@ -142,9 +222,9 @@
 
       <!-- RESULT -->
       <div class="card result-card" id="resultCard" style="display:none;">
-        <h2 class="card-title" style="color:var(--emerald);">Study Guide Ready &amp; Downloaded</h2>
-        <div style="font-size:16px;font-weight:800;margin-bottom:4px;" id="resultTitle"></div>
-        <div style="font-size:13px;color:#334155;" id="resultChannel"></div>
+        <h2 class="card-title" style="color:#6ee7b7;">Study Guide Ready &amp; Downloaded</h2>
+        <div style="font-size:17px;font-weight:800;color:#fff;margin-bottom:4px;" id="resultTitle"></div>
+        <div style="font-size:13px;color:#cbd5e1;" id="resultChannel"></div>
         <div class="result-stats" id="resultStats"></div>
         <div class="btn-row">
           <button type="button" class="btn btn-emerald" id="redownloadPdfBtn">Download PDF Again</button>
@@ -154,9 +234,9 @@
         <div id="resultWarnings"></div>
       </div>
 
-      <!-- IN-PAGE READER -->
+      <!-- IN-PAGE PAPER READER -->
       <div class="card" id="readerCard" style="display:none;">
-        <h2 class="card-title">Complete Study Guide Preview</h2>
+        <h2 class="card-title">Complete Visual Study Guide Preview</h2>
         <div id="readerContent"></div>
       </div>
     </section>
@@ -169,7 +249,7 @@
           <button type="button" class="btn btn-secondary btn-sm" id="refreshHistoryBtn">Refresh</button>
         </div>
         <p class="hint" style="margin-top:-4px;margin-bottom:12px;">
-          Study guides are saved locally inside your browser (<code>localStorage</code>) so you can re-read or re-download PDFs anytime.
+          Study guides are saved privately inside your browser (<code>localStorage</code>) so you can re-read or re-download PDFs anytime.
         </p>
         <div id="historyList"><div class="empty">No study guides saved yet.</div></div>
       </div>
@@ -180,7 +260,7 @@
       <div class="card">
         <h2 class="card-title">Gemini API Key (Direct Browser Mode)</h2>
         <p class="hint" style="margin-top:-4px;margin-bottom:14px;">
-          Because GitHub Pages is static hosting, your API key stays <strong>100% private in your own browser</strong> (<code>localStorage</code>) and is sent only to Google's Gemini API.
+          Your API key stays <strong>100% private in your own browser</strong> (<code>localStorage</code>) and is sent only to Google's Gemini API.
           Get a free key from <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>.
         </p>
 
@@ -210,13 +290,38 @@
       </div>
     </section>
 
+    <!-- Feature Bento Strip -->
+    <section class="bento reveal" id="features">
+      <div class="bento-tile">
+        <span class="bento-ico">⏱</span>
+        <h3>Minute-by-Minute Depth</h3>
+        <p>Every single minute covered clearly like a tutor with clickable YouTube timestamp badges.</p>
+      </div>
+      <div class="bento-tile">
+        <span class="bento-ico">🖼</span>
+        <h3>Pictures &amp; Diagrams</h3>
+        <p>Real Wikipedia educational visuals + custom Mermaid flowcharts rendered right inside the PDF.</p>
+      </div>
+      <div class="bento-tile">
+        <span class="bento-ico">🧠</span>
+        <h3>Must-Remember Cards</h3>
+        <p>Color-coded callouts for critical facts, memory tricks, exam traps, examples &amp; takeaways.</p>
+      </div>
+      <div class="bento-tile">
+        <span class="bento-ico">🔒</span>
+        <h3>Zero Backend Needed</h3>
+        <p>100% client-side on GitHub Pages — API keys never leave your own browser storage.</p>
+      </div>
+    </section>
+
     <footer class="site-footer">
-      100% Client-Side on GitHub Pages · v7.1 (Markdown notes + pictures + diagrams + memory cards)
+      YT → PDF Studio · v8.0 Motion Edition · 100% Client-Side on GitHub Pages
     </footer>
   </main>
 
-  <script src="./analyzer.js?v=7.1"></script>
-  <script src="./pdf.js?v=7.1"></script>
-  <script src="./app.js?v=7.1"></script>
+  <script src="./analyzer.js?v=8.0"></script>
+  <script src="./pdf.js?v=8.0"></script>
+  <script src="./app.js?v=8.0"></script>
+  <script src="./motion.js?v=8.0"></script>
 </body>
 </html>
