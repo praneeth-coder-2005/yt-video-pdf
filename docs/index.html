@@ -6,205 +6,240 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <title>YT → PDF Studio v10.0</title>
-  <meta name="description" content="Scroll-driven YouTube video to visual minute-by-minute PDF study notes engine with auto diagrams, reference pictures, and Must-Remember cards." />
+  <title>YT → PDF Studio v11.0</title>
+  <meta name="description" content="Built for students and exam aspirants: turn long YouTube lectures into clear minute-by-minute visual PDF notes with diagrams, pictures, and Must-Remember cards." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=10.0" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css?v=11.0" />
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script>
 </head>
 <body>
-  <!-- Fixed Swiss Editorial Topbar + Live YouTube-Style Scrubber Rail -->
+  <!-- Sticky Topbar + Revision Progress Rail -->
   <header class="topbar">
     <div class="topbar-inner">
       <a href="#story" class="brand">
         <span class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="14" height="14" fill="none">
-            <path d="M8.5 7L16.8 12L8.5 17V7Z" fill="#fff"/>
-          </svg>
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none"><path d="M8.5 7L16.8 12L8.5 17V7Z" fill="#fff"/></svg>
         </span>
-        <span class="brand-name">YT → PDF Studio <span class="ver-badge">v10.0</span></span>
+        <span class="brand-name">YT → PDF Studio <span class="ver-badge">v11.0</span></span>
       </a>
-
       <nav class="nav-links" aria-label="Quick navigation">
-        <a href="#story">Process</a>
-        <a href="#studio">Studio</a>
-        <a href="#features">Features</a>
+        <a href="#story">How It Helps</a>
+        <a href="#studio">Get Notes</a>
+        <a href="#features">What's Inside</a>
       </nav>
-
       <div class="mode-pill" id="headerModePill">Ready</div>
     </div>
     <div class="scrubber-rail" aria-hidden="true"><div class="scrubber-fill" id="scrubberFill"></div></div>
   </header>
 
-  <!-- ==================== ORIGINAL SCROLL-SCRUBBED CINEMA-TO-PDF STORY ==================== -->
-  <section class="story-scroll" id="story" aria-label="How YouTube becomes visual PDF notes">
+  <!-- ==================== ASPIRANT SCROLL-SCRUBBED STORY ==================== -->
+  <section class="story-scroll" id="story" aria-label="How aspirants turn lectures into easy study notes">
     <div class="story-sticky" id="storySticky">
-      <!-- Architectural graph paper & blueprint layers -->
-      <div class="draft-grid" id="draftGrid" aria-hidden="true"></div>
-      <div class="blueprint-layer" id="blueprintLayer" aria-hidden="true"></div>
+      <!-- Ruled Notebook Paper & Calm Night Study Lamp Backdrops -->
+      <div class="notebook-bg" id="notebookBg" aria-hidden="true"></div>
+      <div class="focus-lamp-bg" id="focusLampBg" aria-hidden="true"></div>
 
-      <!-- Subtle Editorial Registration Marks -->
-      <span class="reg-mark reg-tl">+ YT·PDF</span>
-      <span class="reg-mark reg-tr">A4 / 300DPI</span>
-      <span class="reg-mark reg-bl">FRAME → NOTE</span>
-      <span class="reg-mark reg-br">+ 00:00→END</span>
+      <!-- Clickable Stage Chapter Dots -->
+      <div class="chapter-dots" aria-label="Story chapters">
+        <button class="ch-dot active" type="button" aria-label="Stage 1: The Problem"></button>
+        <button class="ch-dot" type="button" aria-label="Stage 2: Capture Every Minute"></button>
+        <button class="ch-dot" type="button" aria-label="Stage 3: Highlight and Remember"></button>
+        <button class="ch-dot" type="button" aria-label="Stage 4: Ready for Exam"></button>
+      </div>
 
       <div class="story-grid">
-        <!-- Left Stage Headlines -->
+        <!-- Left Aspirant Story Copy -->
         <div class="copy-stack">
           <div class="stage-copy" id="stage1">
-            <div class="stage-tag">01 · Stream</div>
-            <h2 class="stage-title">Press play.<br/>We catch every word.</h2>
-            <p class="stage-desc">Drop any YouTube lecture or tutorial — speech, slides, and on-screen code all read together.</p>
+            <div class="stage-tag">01 · Every Aspirant's Problem</div>
+            <h2 class="stage-title">2-hour lecture.<br/><span class="hl">Exam tomorrow.</span></h2>
+            <p class="stage-desc">Pausing, rewinding, writing furiously — you lose hours copying instead of understanding.</p>
           </div>
           <div class="stage-copy" id="stage2">
-            <div class="stage-tag">02 · Slice</div>
-            <h2 class="stage-title">Every minute,<br/>carefully unfolded.</h2>
-            <p class="stage-desc">No rushed summaries. Each minute splits cleanly into clear explanations with exact timestamps.</p>
+            <div class="stage-tag">02 · One Link. Zero Stress</div>
+            <h2 class="stage-title">Every minute,<br/><span class="hl">neatly captured.</span></h2>
+            <p class="stage-desc">Paste the YouTube URL and watch the full lecture unfold cleanly into timestamped study sheets.</p>
           </div>
-          <div class="stage-copy on-bp" id="stage3">
-            <div class="stage-tag">03 · Blueprint</div>
-            <h2 class="stage-title">Ideas drawn,<br/>not just typed.</h2>
-            <p class="stage-desc">Auto-drawn flowcharts, real Wikipedia diagrams, and color-coded Must-Remember cards.</p>
+          <div class="stage-copy on-lamp" id="stage3">
+            <div class="stage-tag">03 · Made to Remember</div>
+            <h2 class="stage-title">Highlighted, drawn<br/>&amp; <span class="hl">crystal clear.</span></h2>
+            <p class="stage-desc">Fluorescent Must-Remember lines, concept diagrams, memory tricks, and real reference pictures.</p>
           </div>
           <div class="stage-copy" id="stage4">
-            <div class="stage-tag">04 · Print &amp; Bind</div>
-            <h2 class="stage-title">Bound clean.<br/>Ready to study.</h2>
-            <p class="stage-desc">Download your clickable multi-page PDF booklet or read every visual note right inside the browser.</p>
+            <div class="stage-tag">04 · Revise &amp; Score Higher</div>
+            <h2 class="stage-title">Open your PDF.<br/><span class="hl">Ace the exam.</span></h2>
+            <p class="stage-desc">One calm, printable study booklet with clickable timestamps and a rapid revision sheet.</p>
           </div>
         </div>
 
-        <!-- Centerpiece 3D Transformation Rig -->
-        <div class="rig-stage" aria-hidden="true">
-          <!-- STAGE 1: Cinema Frame with live waveform -->
-          <div class="cinema-frame" id="cinemaFrame">
-            <div class="cf-top">
-              <span class="rec-dot">ANALYZING</span>
-              <span id="cfClock">00:00 / 18:40</span>
+        <!-- 3D Interactive Aspirant Rig -->
+        <div class="rig-stage" id="rigStage" aria-hidden="true">
+          <div class="rig-shadow" id="rigShadow"></div>
+
+          <!-- STAGE 1: Long Lecture + Rushing Captions + Panic Stickies -->
+          <div class="lecture-card" id="lectureCard">
+            <div class="lec-top">
+              <span>LONG LECTURE · 02:14:00</span>
+              <span class="exam-badge">EXAM SOON</span>
             </div>
-            <div class="cf-center">
-              <div class="cf-play-btn">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="#fff"><path d="M8 6.5L18 12L8 17.5V6.5Z"/></svg>
-              </div>
-              <div class="wave-bars">
-                <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
-              </div>
-            </div>
-            <div class="cf-bar"><div class="cf-bar-inner" id="cfBarInner"></div></div>
-          </div>
-
-          <!-- STAGE 2: Fanned 3D Minute Slices -->
-          <div class="slice-deck">
-            <div class="minute-slice">
-              <span class="ms-ts">00:00</span>
-              <div class="ms-body"><span class="ms-line dark"></span><span class="ms-line hi"></span></div>
-              <span class="ms-tag">CONCEPT</span>
-            </div>
-            <div class="minute-slice">
-              <span class="ms-ts">01:00</span>
-              <div class="ms-body"><span class="ms-line dark"></span><span class="ms-line"></span></div>
-              <span class="ms-tag">EXAMPLE</span>
-            </div>
-            <div class="minute-slice">
-              <span class="ms-ts">02:00</span>
-              <div class="ms-body"><span class="ms-line dark"></span><span class="ms-line hi"></span></div>
-              <span class="ms-tag">DIAGRAM</span>
-            </div>
-            <div class="minute-slice">
-              <span class="ms-ts">03:00</span>
-              <div class="ms-body"><span class="ms-line dark"></span><span class="ms-line"></span></div>
-              <span class="ms-tag">MEMORY</span>
-            </div>
-          </div>
-
-          <!-- STAGE 3: Live SVG-Drawn Blueprint Diagram Board -->
-          <div class="bp-board" id="bpBoard">
-            <div class="bp-header">
-              <span>BLUEPRINT · VISUAL LAYER</span>
-              <span>SCALE 1:1</span>
-            </div>
-            <svg class="bp-svg" viewBox="0 0 360 150" fill="none">
-              <rect class="draw-stroke" data-len="240" x="14" y="22" width="90" height="44" rx="8" stroke="#7cc0ff" stroke-width="2" fill="rgba(124,192,255,0.1)"/>
-              <text x="59" y="48" text-anchor="middle" fill="#e6f2ff" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">INPUT</text>
-
-              <path class="draw-stroke" data-len="80" d="M104 44 H138" stroke="#ffd43b" stroke-width="2.5" stroke-linecap="round"/>
-
-              <rect class="draw-stroke" data-len="240" x="138" y="22" width="90" height="44" rx="8" stroke="#7cc0ff" stroke-width="2" fill="rgba(124,192,255,0.14)"/>
-              <text x="183" y="48" text-anchor="middle" fill="#e6f2ff" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">PROCESS</text>
-
-              <path class="draw-stroke" data-len="80" d="M228 44 H260" stroke="#ffd43b" stroke-width="2.5" stroke-linecap="round"/>
-
-              <rect class="draw-stroke" data-len="240" x="260" y="22" width="86" height="44" rx="8" stroke="#4ade80" stroke-width="2" fill="rgba(74,222,128,0.12)"/>
-              <text x="303" y="48" text-anchor="middle" fill="#d9ffe7" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">OUTPUT</text>
-
-              <path class="draw-stroke" data-len="180" d="M183 66 V108 H92" stroke="#ff6b6b" stroke-width="2" stroke-dasharray="4 4"/>
-              <path class="draw-stroke" data-len="180" d="M183 66 V108 H274" stroke="#7cc0ff" stroke-width="2" stroke-dasharray="4 4"/>
-
-              <rect class="draw-stroke" data-len="220" x="22" y="96" width="140" height="36" rx="7" stroke="#ff6b6b" stroke-width="1.8" fill="rgba(255,107,107,0.12)"/>
-              <text x="92" y="118" text-anchor="middle" fill="#ffd2d2" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700">MUST REMEMBER</text>
-
-              <rect class="draw-stroke" data-len="220" x="204" y="96" width="140" height="36" rx="7" stroke="#7cc0ff" stroke-width="1.8" fill="rgba(124,192,255,0.12)"/>
-              <text x="274" y="118" text-anchor="middle" fill="#dbeeff" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700">WIKI PICTURE</text>
-            </svg>
-            <div class="bp-callout">
-              <span>KEY RULE · Auto-drawn from every topic</span>
-              <span>SVG → PNG</span>
-            </div>
-          </div>
-
-          <!-- STAGE 4: Bound Printed Study Guide PDF Booklet -->
-          <div class="pdf-booklet" id="pdfBooklet">
-            <div class="book-pages"></div>
-            <div class="book-cover">
-              <div>
-                <div class="bc-kicker">STUDY GUIDE · A4</div>
-                <div class="bc-title">Complete Video Notes</div>
-                <div class="bc-mini-grid">
-                  <div class="bc-box"><span class="r"></span><span></span><span></span></div>
-                  <div class="bc-box"><span class="c"></span><span></span><span></span></div>
-                  <div class="bc-box"><span class="a"></span><span></span><span></span></div>
-                  <div class="bc-box"><span class="g"></span><span></span><span></span></div>
+            <div class="lec-screen">
+              <div class="lec-laser" id="lecLaser"></div>
+              <div class="lec-play-row">
+                <div class="lec-yt">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="#fff"><path d="M8 6.5L18 12L8 17.5V6.5Z"/></svg>
                 </div>
+                <div class="lec-title">Full Chapter One-Shot · Complete Syllabus Revision</div>
               </div>
-              <div class="bc-foot">
+              <div class="lec-caption" id="lecCaption">"Wait... pause and rewind 15 seconds?"</div>
+            </div>
+            <div class="lec-progress"><div class="lec-progress-in" id="lecProgressIn"></div></div>
+          </div>
+
+          <div class="panic-note pn-1">Rewind 0:15</div>
+          <div class="panic-note pn-2">Forgot formula!</div>
+          <div class="panic-note pn-3">No time left</div>
+
+          <!-- STAGE 2: Calm Fanned Ruled Notebook Slices -->
+          <div class="sheet-stack">
+            <div class="note-sheet">
+              <span class="ns-ts">00:00</span>
+              <div class="ns-lines"><span class="ns-l title"></span><span class="ns-l hi"></span></div>
+              <span class="ns-badge">INTRO</span>
+            </div>
+            <div class="note-sheet s2">
+              <span class="ns-ts">01:00</span>
+              <div class="ns-lines"><span class="ns-l title"></span><span class="ns-l"></span></div>
+              <span class="ns-badge">CONCEPT</span>
+            </div>
+            <div class="note-sheet s3">
+              <span class="ns-ts">02:00</span>
+              <div class="ns-lines"><span class="ns-l title"></span><span class="ns-l hi"></span></div>
+              <span class="ns-badge">DIAGRAM</span>
+            </div>
+            <div class="note-sheet s4">
+              <span class="ns-ts">03:00</span>
+              <div class="ns-lines"><span class="ns-l title"></span><span class="ns-l"></span></div>
+              <span class="ns-badge">FORMULA</span>
+            </div>
+          </div>
+
+          <!-- STAGE 3: Open Study Page with Highlighter Swipe + Hand-Drawn Diagram -->
+          <div class="focus-page" id="focusPage">
+            <div class="fp-head">
+              <span>STUDY NOTE · MIN 08:00</span>
+              <span>FOCUS MODE</span>
+            </div>
+            <p class="fp-line">
+              Key Concept:
+              <span class="hi-swipe-wrap">
+                <span class="hi-swipe-bg" id="hiSwipeBg"></span>
+                <span class="hi-swipe-txt">Remember the core rule first.</span>
+              </span>
+            </p>
+            <svg class="fp-svg" viewBox="0 0 320 96" fill="none">
+              <rect class="draw-path" data-len="190" x="8" y="16" width="76" height="36" rx="7" stroke="#162447" stroke-width="2" fill="#eff6ff"/>
+              <text x="46" y="38" text-anchor="middle" fill="#162447" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700">IDEA</text>
+              <path class="draw-path" data-len="55" d="M84 34 H118" stroke="#d13438" stroke-width="2.2" stroke-linecap="round"/>
+              <rect class="draw-path" data-len="190" x="118" y="16" width="84" height="36" rx="7" stroke="#2358c8" stroke-width="2" fill="#eef4ff"/>
+              <text x="160" y="38" text-anchor="middle" fill="#1e3a8a" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700">DIAGRAM</text>
+              <path class="draw-path" data-len="55" d="M202 34 H232" stroke="#1b7f5a" stroke-width="2.2" stroke-linecap="round"/>
+              <rect class="draw-path" data-len="190" x="232" y="16" width="80" height="36" rx="7" stroke="#1b7f5a" stroke-width="2" fill="#effaf5"/>
+              <text x="272" y="38" text-anchor="middle" fill="#1b7f5a" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700">RECALL</text>
+              <!-- Hand-drawn emphasis loop around DIAGRAM -->
+              <ellipse class="draw-path" data-len="240" cx="160" cy="34" rx="50" ry="26" stroke="#f59f00" stroke-width="2.2" transform="rotate(-3 160 34)"/>
+              <text x="160" y="80" text-anchor="middle" fill="#64748b" font-family="Inter, sans-serif" font-size="10" font-weight="600">Visual diagrams + memory hooks built right into every page</text>
+            </svg>
+            <div class="fp-chips">
+              <span class="fp-chip fc-r">MUST REMEMBER</span>
+              <span class="fp-chip fc-v">MEMORY TRICK</span>
+              <span class="fp-chip fc-g">WIKI PICTURE</span>
+            </div>
+          </div>
+
+          <!-- STAGE 4: 3D Multi-Page Flipping Study Booklet + Stamp Press -->
+          <div class="book-wrap" id="bookWrap">
+            <div class="book-back"></div>
+
+            <!-- 3 Inner Pages that flip shut sequentially -->
+            <div class="flip-sheet">
+              <div class="fs-head">REVISION CHEAT SHEET</div>
+              <span class="fs-bar n"></span>
+              <span class="fs-bar y"></span>
+              <span class="fs-bar"></span>
+              <span class="fs-bar y"></span>
+              <span class="fs-bar"></span>
+            </div>
+            <div class="flip-sheet">
+              <div class="fs-head">PICTURES &amp; DIAGRAMS</div>
+              <span class="fs-bar n"></span>
+              <div class="fs-img"></div>
+              <span class="fs-bar"></span>
+            </div>
+            <div class="flip-sheet">
+              <div class="fs-head">MINUTE 01 · CORE NOTES</div>
+              <span class="fs-bar n"></span>
+              <span class="fs-bar"></span>
+              <span class="fs-bar y"></span>
+              <span class="fs-bar"></span>
+            </div>
+
+            <!-- Front Hardcover -->
+            <div class="book-cover-front" id="bookCoverFront">
+              <div>
+                <div class="bcf-tag">ASPIRANT STUDY GUIDE</div>
+                <div class="bcf-title">Complete Exam Notes PDF</div>
+                <div class="bcf-sub">Every minute explained with pictures, diagrams &amp; Must-Remember boxes.</div>
+              </div>
+              <div class="bcf-foot">
                 <span>00:00 → END</span>
-                <span>VISUAL PDF</span>
+                <span>A4 READY</span>
               </div>
             </div>
-            <div class="pdf-stamp" id="pdfStamp">PDF READY</div>
+
+            <div class="stamp-ripple" id="stampRipple"></div>
+            <div class="stamp-seal" id="stampSeal">
+              <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+              <span>READY TO REVISE</span>
+            </div>
           </div>
         </div>
 
-        <!-- Right Original Cinema Telemetry Panel -->
-        <aside class="telemetry" aria-hidden="true">
-          <div class="tel-label">Playhead</div>
-          <div class="tel-time" id="telTime">00:00</div>
-          <div class="tel-row"><span>STAGE</span><strong id="telStage">01 / 04</strong></div>
-          <div class="tel-row"><span>PHASE</span><strong id="telMode">STREAM</strong></div>
+        <!-- Right Rolling Odometer Study Timer -->
+        <aside class="odo-panel" aria-hidden="true">
+          <div class="odo-lbl">Lecture Time</div>
+          <div class="odo-digits">
+            <span class="odo-slot"><span class="odo-strip" id="odoM1"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span></span></span>
+            <span class="odo-slot"><span class="odo-strip" id="odoM2"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span></span></span>
+            <span>:</span>
+            <span class="odo-slot"><span class="odo-strip" id="odoS1"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span></span></span>
+            <span class="odo-slot"><span class="odo-strip" id="odoS2"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span></span></span>
+          </div>
+          <div class="odo-row"><span>STAGE</span><strong id="telStage">01 / 04</strong></div>
+          <div class="odo-row"><span>STATUS</span><strong id="telPhase">OVERWHELM</strong></div>
         </aside>
       </div>
 
-      <!-- Bottom Skip CTA -->
+      <!-- Bottom Controls -->
       <div class="story-bottom">
-        <span class="scroll-cue" id="scrollCue">Scroll to scrub timeline</span>
+        <span class="scroll-cue" id="scrollCue">Scroll to see the journey</span>
         <a href="#studio" class="skip-pill">
-          <span>Open Studio</span>
+          <span>Get My Notes</span>
           <svg class="ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>
         </a>
       </div>
     </div>
   </section>
 
-  <!-- ==================== SWISS EDITORIAL STUDIO WORKSPACE ==================== -->
+  <!-- ==================== STUDY DESK WORKSPACE ==================== -->
   <section class="studio-section" id="studio">
     <div class="studio-intro reveal">
-      <div class="stage-tag">Workspace</div>
-      <h2>Generate your visual PDF notes.</h2>
-      <p>Paste a YouTube link below. Every minute is explained clearly with diagrams, reference pictures, and Must-Remember cards.</p>
+      <div class="stage-tag">Your Study Desk</div>
+      <h2>Turn your next lecture into easy notes.</h2>
+      <p>Paste a YouTube link below — get clear minute-by-minute notes with diagrams, reference pictures, and Must-Remember cards ready to revise.</p>
     </div>
 
     <main class="container">
@@ -228,12 +263,9 @@
       <section class="panel active" id="panel-analyze">
         <div class="card reveal">
           <h2 class="card-title">
-            <span class="title-ico">
-              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 3 20 12 6 21 6 3"/></svg>
-            </span>
-            YouTube Video Input
+            <span class="title-ico"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 3 20 12 6 21 6 3"/></svg></span>
+            YouTube Lecture Input
           </h2>
-
           <label class="field-label" for="ytUrl">YouTube URL or Video ID</label>
           <div class="input-row">
             <input type="url" id="ytUrl" placeholder="https://www.youtube.com/watch?v=..." autocomplete="off" />
@@ -242,7 +274,6 @@
               <span>Paste</span>
             </button>
           </div>
-
           <div class="preview" id="previewCard">
             <img id="previewThumb" alt="Video thumbnail" />
             <div class="preview-meta">
@@ -250,7 +281,6 @@
               <div class="preview-channel" id="previewChannel"></div>
             </div>
           </div>
-
           <div class="grid-2">
             <div>
               <label class="field-label" for="modeSelect">Analysis Mode</label>
@@ -273,7 +303,6 @@
               </div>
             </div>
           </div>
-
           <div id="fpsWrap" style="margin-top:14px;">
             <label class="field-label" for="fpsSelect">Video Frame Sampling (Saves Free-Tier Tokens)</label>
             <div class="select-wrap">
@@ -285,9 +314,7 @@
               </select>
             </div>
           </div>
-
           <div class="banner-info" id="modeHint"></div>
-
           <div id="transcriptWrap" style="display:none;margin-top:14px;">
             <label class="field-label" for="transcriptInput">Paste Transcript or Upload .SRT / .VTT / .TXT</label>
             <textarea id="transcriptInput" placeholder="Paste timestamped YouTube transcript, SRT, VTT, or plain text here..."></textarea>
@@ -300,39 +327,24 @@
               <span class="hint" id="fileNameLabel" style="margin:0;"></span>
             </div>
           </div>
-
           <div style="margin-top:14px;">
             <label class="field-label" for="langInput">Output Language</label>
             <input type="text" id="langInput" list="langList" value="English" placeholder="English, Hindi, Telugu, Spanish..." />
             <datalist id="langList">
-              <option value="English"></option>
-              <option value="Hindi"></option>
-              <option value="Telugu"></option>
-              <option value="Tamil"></option>
-              <option value="Kannada"></option>
-              <option value="Spanish"></option>
-              <option value="French"></option>
-              <option value="German"></option>
+              <option value="English"></option><option value="Hindi"></option><option value="Telugu"></option><option value="Tamil"></option>
+              <option value="Kannada"></option><option value="Spanish"></option><option value="French"></option><option value="German"></option>
             </datalist>
           </div>
-
           <div class="toggles">
             <label class="toggle-item">
               <span>Include diagrams, reference pictures &amp; Must-Remember boxes</span>
-              <span class="switch">
-                <input type="checkbox" id="includeVisuals" checked />
-                <span class="switch-track"></span>
-              </span>
+              <span class="switch"><input type="checkbox" id="includeVisuals" checked /><span class="switch-track"></span></span>
             </label>
             <label class="toggle-item">
               <span>Include full timestamped transcript appendix (when provided)</span>
-              <span class="switch">
-                <input type="checkbox" id="includeTranscript" checked />
-                <span class="switch-track"></span>
-              </span>
+              <span class="switch"><input type="checkbox" id="includeTranscript" checked /><span class="switch-track"></span></span>
             </label>
           </div>
-
           <button type="button" class="btn btn-primary" id="analyzeBtn">
             <span class="btn-spinner" aria-hidden="true"></span>
             <svg class="ico btn-main-ico" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/></svg>
@@ -341,12 +353,18 @@
           <div class="err-box" id="formError" style="display:none;"></div>
         </div>
 
-        <!-- PROGRESS -->
+        <!-- PROGRESS + LIVE 4-STEP PIPELINE -->
         <div class="card" id="progressCard" style="display:none;">
           <h2 class="card-title">
             <span class="title-ico"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></span>
-            Live Progress
+            Preparing Your Study Notes
           </h2>
+          <div class="live-steps">
+            <div class="ls-step">1. Read Video</div>
+            <div class="ls-step">2. Write Notes</div>
+            <div class="ls-step">3. Add Visuals</div>
+            <div class="ls-step">4. Bind PDF</div>
+          </div>
           <div class="status-line">
             <span id="statusMessage">Starting...</span>
             <span id="statusPercent">0%</span>
@@ -357,11 +375,11 @@
 
         <!-- RESULT -->
         <div class="card result-card" id="resultCard" style="display:none;">
-          <h2 class="card-title" style="color:var(--emerald);">
+          <h2 class="card-title" style="color:var(--sage);">
             <span class="title-ico ico-emerald"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
-            Study Guide Ready &amp; Downloaded
+            Ready to Revise — PDF Downloaded
           </h2>
-          <div style="font-size:17px;font-weight:800;color:var(--ink);margin-bottom:4px;" id="resultTitle"></div>
+          <div style="font-size:17px;font-weight:800;color:var(--navy);margin-bottom:4px;" id="resultTitle"></div>
           <div style="font-size:13px;color:var(--ink-soft);" id="resultChannel"></div>
           <div class="result-stats" id="resultStats"></div>
           <div class="btn-row">
@@ -433,10 +451,8 @@
             <label class="field-label" for="geminiModel">Gemini Model</label>
             <input type="text" id="geminiModel" value="gemini-3.5-flash-lite" list="geminiModels" />
             <datalist id="geminiModels">
-              <option value="gemini-3.5-flash-lite"></option>
-              <option value="gemini-3.5-flash"></option>
-              <option value="gemini-2.5-flash"></option>
-              <option value="gemini-2.5-pro"></option>
+              <option value="gemini-3.5-flash-lite"></option><option value="gemini-3.5-flash"></option>
+              <option value="gemini-2.5-flash"></option><option value="gemini-2.5-pro"></option>
             </datalist>
           </div>
           <div style="margin-top:16px;">
@@ -452,44 +468,36 @@
       <!-- Feature Bento -->
       <section class="bento reveal" id="features">
         <div class="bento-tile">
-          <span class="bento-ico">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-          </span>
-          <h3>Minute-by-Minute Depth</h3>
-          <p>Every single minute written clearly like a tutor with clickable YouTube timestamp badges.</p>
+          <span class="bento-ico"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></span>
+          <h3>Every Minute Explained</h3>
+          <p>No rushing through chapters — clear tutor-style explanations with clickable timestamps.</p>
         </div>
         <div class="bento-tile">
-          <span class="bento-ico bi-cobalt">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"/></svg>
-          </span>
+          <span class="bento-ico bi-cobalt"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"/></svg></span>
           <h3>Pictures &amp; Diagrams</h3>
-          <p>Real Wikipedia educational visuals + custom Mermaid flowcharts rendered inside your PDF.</p>
+          <p>Real Wikipedia reference diagrams + custom flowcharts embedded right inside your PDF.</p>
         </div>
         <div class="bento-tile">
-          <span class="bento-ico">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/><path d="m9 10 2 2 4-4"/></svg>
-          </span>
+          <span class="bento-ico"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/><path d="m9 10 2 2 4-4"/></svg></span>
           <h3>Must-Remember Cards</h3>
-          <p>Color-coded callouts for critical facts, memory tricks, traps, examples &amp; takeaways.</p>
+          <p>Color-coded highlights for key rules, memory tricks, exam traps, examples &amp; takeaways.</p>
         </div>
         <div class="bento-tile">
-          <span class="bento-ico bi-emerald">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/></svg>
-          </span>
-          <h3>100% Private Browser App</h3>
-          <p>Zero backend needed on GitHub Pages — your API key never leaves your own browser.</p>
+          <span class="bento-ico bi-emerald"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/></svg></span>
+          <h3>Built for Every Student</h3>
+          <p>100% free static GitHub Pages app — your API key never leaves your own browser.</p>
         </div>
       </section>
 
       <footer class="site-footer">
-        YT → PDF Studio · v10.0 Cinema-to-PDF Edition · 100% Client-Side
+        YT → PDF Studio · v11.0 Aspirant Edition · 100% Client-Side
       </footer>
     </main>
   </section>
 
-  <script src="./analyzer.js?v=10.0"></script>
-  <script src="./pdf.js?v=10.0"></script>
-  <script src="./app.js?v=10.0"></script>
-  <script src="./motion.js?v=10.0"></script>
+  <script src="./analyzer.js?v=11.0"></script>
+  <script src="./pdf.js?v=11.0"></script>
+  <script src="./app.js?v=11.0"></script>
+  <script src="./motion.js?v=11.0"></script>
 </body>
 </html>
