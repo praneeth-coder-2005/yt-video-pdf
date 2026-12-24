@@ -6,131 +6,191 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <title>YT → PDF Studio v9.0</title>
-  <meta name="description" content="Every YouTube video, carefully distilled minute by minute into illustrated visual PDF study notes." />
+  <title>YT → PDF Studio v10.0</title>
+  <meta name="description" content="Scroll-driven YouTube video to visual minute-by-minute PDF study notes engine with auto diagrams, reference pictures, and Must-Remember cards." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500;1,9..144,600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=9.0" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css?v=10.0" />
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script>
 </head>
 <body>
-  <!-- Floating Cream Pill Navbar (inspired by Matka Dahi reference) -->
+  <!-- Fixed Swiss Editorial Topbar + Live YouTube-Style Scrubber Rail -->
   <header class="topbar">
     <div class="topbar-inner">
-      <a href="#story" class="pill-nav brand">
-        <span class="brand-icon" aria-hidden="true">
+      <a href="#story" class="brand">
+        <span class="brand-mark" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="14" height="14" fill="none">
-            <path d="M9 7.5L16.8 12L9 16.5V7.5Z" fill="#fff"/>
+            <path d="M8.5 7L16.8 12L8.5 17V7Z" fill="#fff"/>
           </svg>
         </span>
-        <span class="brand-text">YT → PDF <span class="ver-badge">v9.0</span></span>
+        <span class="brand-name">YT → PDF Studio <span class="ver-badge">v10.0</span></span>
       </a>
 
-      <nav class="pill-nav nav-links" aria-label="Quick navigation">
-        <a href="#story">Story</a>
+      <nav class="nav-links" aria-label="Quick navigation">
+        <a href="#story">Process</a>
         <a href="#studio">Studio</a>
-        <a href="#features">Inside</a>
+        <a href="#features">Features</a>
       </nav>
 
       <div class="mode-pill" id="headerModePill">Ready</div>
     </div>
+    <div class="scrubber-rail" aria-hidden="true"><div class="scrubber-fill" id="scrubberFill"></div></div>
   </header>
 
-  <!-- ==================== SCROLL-DRIVEN STORY THEATER ==================== -->
-  <section class="story-scroll" id="story" aria-label="Interactive story showcase">
-    <div class="story-sticky">
-      <!-- Hand-drawn espresso ink study desk backdrop -->
-      <div class="sketch-bg" id="sketchBg" aria-hidden="true"></div>
-      <!-- Soft twilight dusk overlay for Stage 3 -->
-      <div class="dusk-wash" id="duskWash" aria-hidden="true"></div>
+  <!-- ==================== ORIGINAL SCROLL-SCRUBBED CINEMA-TO-PDF STORY ==================== -->
+  <section class="story-scroll" id="story" aria-label="How YouTube becomes visual PDF notes">
+    <div class="story-sticky" id="storySticky">
+      <!-- Architectural graph paper & blueprint layers -->
+      <div class="draft-grid" id="draftGrid" aria-hidden="true"></div>
+      <div class="blueprint-layer" id="blueprintLayer" aria-hidden="true"></div>
 
-      <!-- Signature dripping sky-blue liquid wave top banner -->
-      <div class="drip-wave" id="dripWave" aria-hidden="true">
-        <svg viewBox="0 0 1440 210" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
-          <defs>
-            <linearGradient id="skyLiquid" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stop-color="#69addc"/>
-              <stop offset="55%" stop-color="#90c8ef"/>
-              <stop offset="100%" stop-color="#a8d8f7"/>
-            </linearGradient>
-          </defs>
-          <path d="M0,0 L1440,0 L1440,72 C1390,94 1345,56 1295,88 C1262,110 1254,148 1236,148 C1218,148 1212,92 1170,84 C1120,76 1085,126 1040,118 C1002,112 982,78 935,96 C900,110 894,182 872,182 C850,182 846,112 805,100 C745,84 712,130 658,120 C618,112 590,74 538,88 C496,100 478,158 456,158 C434,158 424,96 378,86 C322,74 282,116 232,108 C192,102 172,72 128,84 C96,94 90,174 68,174 C48,174 44,108 16,96 L0,90 Z" fill="url(#skyLiquid)"/>
-          <!-- Glossy liquid specular highlight strokes -->
-          <path d="M62,126 C62,148 64,160 68,164" stroke="rgba(255,255,255,0.68)" stroke-width="5" stroke-linecap="round" fill="none"/>
-          <path d="M449,114 C449,134 452,146 456,149" stroke="rgba(255,255,255,0.6)" stroke-width="4.5" stroke-linecap="round" fill="none"/>
-          <path d="M864,126 C864,150 867,165 872,170" stroke="rgba(255,255,255,0.68)" stroke-width="5.5" stroke-linecap="round" fill="none"/>
-          <path d="M1229,106 C1229,124 1232,136 1236,139" stroke="rgba(255,255,255,0.6)" stroke-width="4.5" stroke-linecap="round" fill="none"/>
-          <path d="M190,62 Q280,82 370,60" stroke="rgba(255,255,255,0.36)" stroke-width="4" stroke-linecap="round" fill="none"/>
-          <path d="M600,56 Q720,76 820,58" stroke="rgba(255,255,255,0.36)" stroke-width="4" stroke-linecap="round" fill="none"/>
-        </svg>
-      </div>
+      <!-- Subtle Editorial Registration Marks -->
+      <span class="reg-mark reg-tl">+ YT·PDF</span>
+      <span class="reg-mark reg-tr">A4 / 300DPI</span>
+      <span class="reg-mark reg-bl">FRAME → NOTE</span>
+      <span class="reg-mark reg-br">+ 00:00→END</span>
 
-      <div class="story-inner">
-        <!-- Left Italic Editorial Copy Stages -->
-        <div class="stage-copy-wrap">
+      <div class="story-grid">
+        <!-- Left Stage Headlines -->
+        <div class="copy-stack">
           <div class="stage-copy" id="stage1">
-            <div class="stage-eyebrow">01 · Start with a Link</div>
-            <h2 class="stage-heading">Pure knowledge,<br/>poured into pages.</h2>
-            <p class="stage-desc">Paste any YouTube lecture or tutorial — no skipping, no rushed summaries.</p>
+            <div class="stage-tag">01 · Stream</div>
+            <h2 class="stage-title">Press play.<br/>We catch every word.</h2>
+            <p class="stage-desc">Drop any YouTube lecture or tutorial — speech, slides, and on-screen code all read together.</p>
           </div>
           <div class="stage-copy" id="stage2">
-            <div class="stage-eyebrow">02 · Every Single Minute</div>
-            <h2 class="stage-heading">Watched slowly,<br/>minute by minute.</h2>
-            <p class="stage-desc">Follows every explanation, formula, slide, and example in exact order.</p>
+            <div class="stage-tag">02 · Slice</div>
+            <h2 class="stage-title">Every minute,<br/>carefully unfolded.</h2>
+            <p class="stage-desc">No rushed summaries. Each minute splits cleanly into clear explanations with exact timestamps.</p>
           </div>
-          <div class="stage-copy on-dusk" id="stage3">
-            <div class="stage-eyebrow">03 · Visual Memory Craft</div>
-            <h2 class="stage-heading">Pictures, diagrams<br/>&amp; memory cards.</h2>
-            <p class="stage-desc">Relevant Wikipedia visuals, flowcharts, and crimson Must-Remember callouts.</p>
+          <div class="stage-copy on-bp" id="stage3">
+            <div class="stage-tag">03 · Blueprint</div>
+            <h2 class="stage-title">Ideas drawn,<br/>not just typed.</h2>
+            <p class="stage-desc">Auto-drawn flowcharts, real Wikipedia diagrams, and color-coded Must-Remember cards.</p>
           </div>
           <div class="stage-copy" id="stage4">
-            <div class="stage-eyebrow">04 · Ready to Study</div>
-            <h2 class="stage-heading">Bound into one<br/>calm, clear PDF.</h2>
-            <p class="stage-desc">Clickable timestamps, quick revision sheet, and an instant in-page reader.</p>
+            <div class="stage-tag">04 · Print &amp; Bind</div>
+            <h2 class="stage-title">Bound clean.<br/>Ready to study.</h2>
+            <p class="stage-desc">Download your clickable multi-page PDF booklet or read every visual note right inside the browser.</p>
           </div>
         </div>
 
-        <!-- Tactile 3D-Lit Centerpiece Stage -->
-        <div class="center-stage">
-          <div class="soft-halo" id="softHalo"></div>
-          <div class="orbit-ring" id="orbitRing"></div>
+        <!-- Centerpiece 3D Transformation Rig -->
+        <div class="rig-stage" aria-hidden="true">
+          <!-- STAGE 1: Cinema Frame with live waveform -->
+          <div class="cinema-frame" id="cinemaFrame">
+            <div class="cf-top">
+              <span class="rec-dot">ANALYZING</span>
+              <span id="cfClock">00:00 / 18:40</span>
+            </div>
+            <div class="cf-center">
+              <div class="cf-play-btn">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="#fff"><path d="M8 6.5L18 12L8 17.5V6.5Z"/></svg>
+              </div>
+              <div class="wave-bars">
+                <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+              </div>
+            </div>
+            <div class="cf-bar"><div class="cf-bar-inner" id="cfBarInner"></div></div>
+          </div>
 
-          <!-- Floating minute timestamp pills (Stage 2) -->
-          <span class="ts-pill-float ts-f1">00:00</span>
-          <span class="ts-pill-float ts-f2">01:00</span>
-          <span class="ts-pill-float ts-f3">02:00</span>
-          <span class="ts-pill-float ts-f4">03:00</span>
+          <!-- STAGE 2: Fanned 3D Minute Slices -->
+          <div class="slice-deck">
+            <div class="minute-slice">
+              <span class="ms-ts">00:00</span>
+              <div class="ms-body"><span class="ms-line dark"></span><span class="ms-line hi"></span></div>
+              <span class="ms-tag">CONCEPT</span>
+            </div>
+            <div class="minute-slice">
+              <span class="ms-ts">01:00</span>
+              <div class="ms-body"><span class="ms-line dark"></span><span class="ms-line"></span></div>
+              <span class="ms-tag">EXAMPLE</span>
+            </div>
+            <div class="minute-slice">
+              <span class="ms-ts">02:00</span>
+              <div class="ms-body"><span class="ms-line dark"></span><span class="ms-line hi"></span></div>
+              <span class="ms-tag">DIAGRAM</span>
+            </div>
+            <div class="minute-slice">
+              <span class="ms-ts">03:00</span>
+              <div class="ms-body"><span class="ms-line dark"></span><span class="ms-line"></span></div>
+              <span class="ms-tag">MEMORY</span>
+            </div>
+          </div>
 
-          <!-- Floating mini visual cards (Stage 3 Dusk) -->
-          <div class="mini-note-card mnc-1"><span class="mnc-dot" style="background:#b83232"></span>MUST REMEMBER</div>
-          <div class="mini-note-card mnc-2"><span class="mnc-dot" style="background:#4e92c2"></span>FLOW DIAGRAM</div>
-          <div class="mini-note-card mnc-3"><span class="mnc-dot" style="background:#2d7a5e"></span>WIKI PICTURE</div>
+          <!-- STAGE 3: Live SVG-Drawn Blueprint Diagram Board -->
+          <div class="bp-board" id="bpBoard">
+            <div class="bp-header">
+              <span>BLUEPRINT · VISUAL LAYER</span>
+              <span>SCALE 1:1</span>
+            </div>
+            <svg class="bp-svg" viewBox="0 0 360 150" fill="none">
+              <rect class="draw-stroke" data-len="240" x="14" y="22" width="90" height="44" rx="8" stroke="#7cc0ff" stroke-width="2" fill="rgba(124,192,255,0.1)"/>
+              <text x="59" y="48" text-anchor="middle" fill="#e6f2ff" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">INPUT</text>
 
-          <!-- Bespoke generated studio renders -->
-          <img src="./assets/hero-video.jpg" id="heroVideoObj" class="hero-obj" alt="Terracotta mini video reel cube" />
-          <img src="./assets/hero-book.jpg" id="heroBookObj" class="hero-obj" alt="Stitched terracotta leather PDF study journal" />
+              <path class="draw-stroke" data-len="80" d="M104 44 H138" stroke="#ffd43b" stroke-width="2.5" stroke-linecap="round"/>
 
-          <div class="stamp-ribbon" id="stampRibbon">Complete Study PDF</div>
+              <rect class="draw-stroke" data-len="240" x="138" y="22" width="90" height="44" rx="8" stroke="#7cc0ff" stroke-width="2" fill="rgba(124,192,255,0.14)"/>
+              <text x="183" y="48" text-anchor="middle" fill="#e6f2ff" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">PROCESS</text>
+
+              <path class="draw-stroke" data-len="80" d="M228 44 H260" stroke="#ffd43b" stroke-width="2.5" stroke-linecap="round"/>
+
+              <rect class="draw-stroke" data-len="240" x="260" y="22" width="86" height="44" rx="8" stroke="#4ade80" stroke-width="2" fill="rgba(74,222,128,0.12)"/>
+              <text x="303" y="48" text-anchor="middle" fill="#d9ffe7" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">OUTPUT</text>
+
+              <path class="draw-stroke" data-len="180" d="M183 66 V108 H92" stroke="#ff6b6b" stroke-width="2" stroke-dasharray="4 4"/>
+              <path class="draw-stroke" data-len="180" d="M183 66 V108 H274" stroke="#7cc0ff" stroke-width="2" stroke-dasharray="4 4"/>
+
+              <rect class="draw-stroke" data-len="220" x="22" y="96" width="140" height="36" rx="7" stroke="#ff6b6b" stroke-width="1.8" fill="rgba(255,107,107,0.12)"/>
+              <text x="92" y="118" text-anchor="middle" fill="#ffd2d2" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700">MUST REMEMBER</text>
+
+              <rect class="draw-stroke" data-len="220" x="204" y="96" width="140" height="36" rx="7" stroke="#7cc0ff" stroke-width="1.8" fill="rgba(124,192,255,0.12)"/>
+              <text x="274" y="118" text-anchor="middle" fill="#dbeeff" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700">WIKI PICTURE</text>
+            </svg>
+            <div class="bp-callout">
+              <span>KEY RULE · Auto-drawn from every topic</span>
+              <span>SVG → PNG</span>
+            </div>
+          </div>
+
+          <!-- STAGE 4: Bound Printed Study Guide PDF Booklet -->
+          <div class="pdf-booklet" id="pdfBooklet">
+            <div class="book-pages"></div>
+            <div class="book-cover">
+              <div>
+                <div class="bc-kicker">STUDY GUIDE · A4</div>
+                <div class="bc-title">Complete Video Notes</div>
+                <div class="bc-mini-grid">
+                  <div class="bc-box"><span class="r"></span><span></span><span></span></div>
+                  <div class="bc-box"><span class="c"></span><span></span><span></span></div>
+                  <div class="bc-box"><span class="a"></span><span></span><span></span></div>
+                  <div class="bc-box"><span class="g"></span><span></span><span></span></div>
+                </div>
+              </div>
+              <div class="bc-foot">
+                <span>00:00 → END</span>
+                <span>VISUAL PDF</span>
+              </div>
+            </div>
+            <div class="pdf-stamp" id="pdfStamp">PDF READY</div>
+          </div>
         </div>
 
-        <!-- Right Moon -> Dawn Arc Widget (Stage 3 homage to reference video) -->
-        <div class="arc-widget" id="arcWidget" aria-hidden="true">
-          <div class="arc-label">Distilling Notes</div>
-          <svg viewBox="0 0 140 78" width="140" height="78" fill="none">
-            <path d="M18 62 A52 44 0 0 1 122 62" stroke="rgba(169,213,245,0.45)" stroke-width="2" stroke-dasharray="4 4"/>
-            <line x1="10" y1="62" x2="130" y2="62" stroke="rgba(169,213,245,0.35)" stroke-width="1.5"/>
-            <circle id="arcDot" cx="70" cy="18" r="7" fill="#f7dca4"/>
-          </svg>
-        </div>
+        <!-- Right Original Cinema Telemetry Panel -->
+        <aside class="telemetry" aria-hidden="true">
+          <div class="tel-label">Playhead</div>
+          <div class="tel-time" id="telTime">00:00</div>
+          <div class="tel-row"><span>STAGE</span><strong id="telStage">01 / 04</strong></div>
+          <div class="tel-row"><span>PHASE</span><strong id="telMode">STREAM</strong></div>
+        </aside>
       </div>
 
-      <!-- Bottom Progress + Skip CTA -->
+      <!-- Bottom Skip CTA -->
       <div class="story-bottom">
-        <span class="scroll-cue" id="scrollCue">Scroll to explore</span>
-        <div class="scroll-track" aria-hidden="true"><div class="scroll-fill" id="scrollFill"></div></div>
+        <span class="scroll-cue" id="scrollCue">Scroll to scrub timeline</span>
         <a href="#studio" class="skip-pill">
           <span>Open Studio</span>
           <svg class="ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>
@@ -139,12 +199,12 @@
     </div>
   </section>
 
-  <!-- ==================== WARM EDITORIAL STUDIO WORKSPACE ==================== -->
+  <!-- ==================== SWISS EDITORIAL STUDIO WORKSPACE ==================== -->
   <section class="studio-section" id="studio">
     <div class="studio-intro reveal">
-      <div class="stage-eyebrow">Your Study Desk</div>
-      <h2>Create your visual PDF notes.</h2>
-      <p>Paste a YouTube link below. Every minute is explained clearly with relevant pictures, diagrams, and Must-Remember cards.</p>
+      <div class="stage-tag">Workspace</div>
+      <h2>Generate your visual PDF notes.</h2>
+      <p>Paste a YouTube link below. Every minute is explained clearly with diagrams, reference pictures, and Must-Remember cards.</p>
     </div>
 
     <main class="container">
@@ -297,7 +357,7 @@
 
         <!-- RESULT -->
         <div class="card result-card" id="resultCard" style="display:none;">
-          <h2 class="card-title" style="color:var(--sage);">
+          <h2 class="card-title" style="color:var(--emerald);">
             <span class="title-ico ico-emerald"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
             Study Guide Ready &amp; Downloaded
           </h2>
@@ -399,7 +459,7 @@
           <p>Every single minute written clearly like a tutor with clickable YouTube timestamp badges.</p>
         </div>
         <div class="bento-tile">
-          <span class="bento-ico bi-sky">
+          <span class="bento-ico bi-cobalt">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"/></svg>
           </span>
           <h3>Pictures &amp; Diagrams</h3>
@@ -413,7 +473,7 @@
           <p>Color-coded callouts for critical facts, memory tricks, traps, examples &amp; takeaways.</p>
         </div>
         <div class="bento-tile">
-          <span class="bento-ico bi-sage">
+          <span class="bento-ico bi-emerald">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/></svg>
           </span>
           <h3>100% Private Browser App</h3>
@@ -422,14 +482,14 @@
       </section>
 
       <footer class="site-footer">
-        YT → PDF Studio · v9.0 Editorial Scroll Edition · 100% Client-Side on GitHub Pages
+        YT → PDF Studio · v10.0 Cinema-to-PDF Edition · 100% Client-Side
       </footer>
     </main>
   </section>
 
-  <script src="./analyzer.js?v=9.0"></script>
-  <script src="./pdf.js?v=9.0"></script>
-  <script src="./app.js?v=9.0"></script>
-  <script src="./motion.js?v=9.0"></script>
+  <script src="./analyzer.js?v=10.0"></script>
+  <script src="./pdf.js?v=10.0"></script>
+  <script src="./app.js?v=10.0"></script>
+  <script src="./motion.js?v=10.0"></script>
 </body>
 </html>
