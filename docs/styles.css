@@ -1102,3 +1102,246 @@ input:focus, select:focus, textarea:focus {
     filter: none !important;
   }
 }
+
+/* ==================== v8.5 FLAGSHIP ICON, CONTROL & TYPOGRAPHY POLISH ==================== */
+.hero-title, .brand h1, .bento-tile h3, .card-title {
+  font-family: "Plus Jakarta Sans", "Inter", -apple-system, sans-serif;
+}
+.log-box, .reader-code, .ts-badge {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* Crisp SVG icon alignment */
+.ico {
+  display: inline-block;
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+.tab-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+.hero-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Layered inner specular highlight on cards & hero showcase */
+.card {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 24px 60px rgba(0, 0, 0, 0.52);
+}
+.float-card {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 20px 44px rgba(0, 0, 0, 0.45);
+}
+
+/* Mini-UI Preview Chrome inside floating hero showcase cards */
+.fc-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.fc-head .float-tag { margin-bottom: 0; }
+.fc-ico {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.fc-rose {
+  color: #fda4af;
+  background: linear-gradient(135deg, rgba(244, 63, 94, 0.28), rgba(244, 63, 94, 0.08));
+  border: 1px solid rgba(244, 63, 94, 0.42);
+  box-shadow: 0 0 16px rgba(244, 63, 94, 0.22);
+}
+.fc-indigo {
+  color: #c7d2fe;
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.3), rgba(99, 102, 241, 0.08));
+  border: 1px solid rgba(129, 140, 248, 0.42);
+  box-shadow: 0 0 16px rgba(99, 102, 241, 0.24);
+}
+.fc-mint {
+  color: #6ee7b7;
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.28), rgba(16, 185, 129, 0.08));
+  border: 1px solid rgba(52, 211, 153, 0.42);
+  box-shadow: 0 0 16px rgba(16, 185, 129, 0.2);
+}
+
+.mini-skeleton {
+  margin-top: 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ms-bar {
+  display: block;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.22);
+}
+.ms-bar.w-90 { width: 92%; }
+.ms-bar.w-70 { width: 70%; }
+.ms-bar.w-50 { width: 52%; }
+.ms-bar.rose { background: linear-gradient(90deg, rgba(244, 63, 94, 0.65), rgba(251, 113, 133, 0.28)); }
+.ms-bar.violet { background: linear-gradient(90deg, rgba(168, 85, 247, 0.65), rgba(192, 132, 252, 0.28)); }
+.mini-thumb { margin-top: 9px; }
+
+/* Section title vector badge */
+.title-ico {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  display: inline-grid;
+  place-items: center;
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.28), rgba(59, 130, 246, 0.12));
+  border: 1px solid rgba(129, 140, 248, 0.38);
+  color: #c7d2fe;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+.title-ico.ico-emerald {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.3), rgba(16, 185, 129, 0.12));
+  border-color: rgba(52, 211, 153, 0.45);
+  color: #6ee7b7;
+}
+
+/* Custom sleek SVG chevron on selects (replaces dated native Android arrow) */
+.select-wrap {
+  position: relative;
+}
+.select-wrap select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 38px;
+  cursor: pointer;
+}
+.select-wrap::after {
+  content: "";
+  position: absolute;
+  right: 13px;
+  top: 50%;
+  width: 15px;
+  height: 15px;
+  transform: translateY(-50%);
+  pointer-events: none;
+  background: no-repeat center / contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+/* Animated Linear/iOS Pill Toggle Switches */
+.switch {
+  position: relative;
+  display: inline-block;
+  width: 42px;
+  height: 24px;
+  flex-shrink: 0;
+}
+.switch input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+.switch-track {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.24);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  transition: background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+  cursor: pointer;
+}
+.switch-track::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #e2e8f0;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  transition: transform 0.28s var(--ease-spring), background 0.22s ease;
+}
+.switch input:checked + .switch-track {
+  background: linear-gradient(135deg, #6366f1, #3b82f6);
+  border-color: rgba(129, 140, 248, 0.7);
+  box-shadow: 0 0 14px rgba(99, 102, 241, 0.45);
+}
+.switch input:checked + .switch-track::after {
+  transform: translateX(18px);
+  background: #ffffff;
+}
+.switch input:focus-visible + .switch-track {
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.35);
+}
+
+/* Crisp Animated Vector Spinner inside Analyze button */
+.btn-spinner {
+  display: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.32);
+  border-top-color: #ffffff;
+  animation: btnSpin 0.75s linear infinite;
+  flex-shrink: 0;
+}
+.btn.is-loading .btn-spinner { display: inline-block; }
+.btn.is-loading .btn-main-ico { display: none; }
+@keyframes btnSpin { to { transform: rotate(360deg); } }
+
+/* Multi-layered Luminous Bento Feature Icon Badges */
+.bento-tile {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 12px 28px rgba(0, 0, 0, 0.32);
+}
+.bento-ico {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  margin-bottom: 11px;
+  display: inline-grid;
+  place-items: center;
+  border: 1px solid transparent;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+.bento-ico.bi-indigo {
+  color: #c7d2fe;
+  background: linear-gradient(145deg, rgba(99, 102, 241, 0.35), rgba(79, 70, 229, 0.1));
+  border-color: rgba(129, 140, 248, 0.45);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.2), 0 0 22px rgba(99, 102, 241, 0.24);
+}
+.bento-ico.bi-cyan {
+  color: #a5f3fc;
+  background: linear-gradient(145deg, rgba(6, 182, 212, 0.34), rgba(6, 182, 212, 0.08));
+  border-color: rgba(34, 211, 238, 0.42);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.2), 0 0 22px rgba(6, 182, 212, 0.22);
+}
+.bento-ico.bi-rose {
+  color: #fecdd3;
+  background: linear-gradient(145deg, rgba(244, 63, 94, 0.34), rgba(244, 63, 94, 0.08));
+  border-color: rgba(251, 113, 133, 0.44);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.2), 0 0 22px rgba(244, 63, 94, 0.22);
+}
+.bento-ico.bi-emerald {
+  color: #a7f3d0;
+  background: linear-gradient(145deg, rgba(16, 185, 129, 0.34), rgba(16, 185, 129, 0.08));
+  border-color: rgba(52, 211, 153, 0.44);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.2), 0 0 22px rgba(16, 185, 129, 0.22);
+}
+
+/* Polished Library button row */
+.history-item .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}

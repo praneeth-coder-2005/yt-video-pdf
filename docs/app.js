@@ -265,7 +265,8 @@
     saveSettings({ ...s, mode, detailLevel, videoFps: String(videoFps), language, includeVisuals, includeTranscript });
 
     $("analyzeBtn").disabled = true;
-    $("analyzeBtn").textContent = "Analyzing Video...";
+    $("analyzeBtn").classList.add("is-loading");
+    $("analyzeBtnLabel").textContent = "Analyzing Video...";
     $("resultCard").style.display = "none";
     $("readerCard").style.display = "none";
     $("progressCard").style.display = "block";
@@ -364,7 +365,8 @@
       logProgress(`Error: ${err.message || err}`);
     } finally {
       $("analyzeBtn").disabled = false;
-      $("analyzeBtn").textContent = "Analyze Entire Video & Download PDF";
+      $("analyzeBtn").classList.remove("is-loading");
+      $("analyzeBtnLabel").textContent = "Analyze Entire Video & Download PDF";
     }
   });
 
